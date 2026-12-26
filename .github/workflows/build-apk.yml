@@ -64,6 +64,7 @@ jobs:
         with:
           name: Tamim-Downloader-APK
           path: Tamim-Downloader.apk
+          compression-level: 0
 
       - name: Publish direct APK to Releases
         uses: softprops/action-gh-release@v2

@@ -2,6 +2,7 @@ package com.example.cloud
 
 import android.content.Context
 import android.net.Uri
+import android.util.Base64
 import com.example.data.ExpiryPreset
 import com.example.data.FileCategory
 import com.example.data.normalizeCloudflareUrl
@@ -118,12 +119,46 @@ class CloudUploadManager(private val context: Context) {
             val mediaType = mimeType.ifBlank { "application/octet-stream" }.toMediaTypeOrNull()
             val fileSize = fileToUpload.length()
 
-            // When user configured their own Cloudflare Worker, auto-detect whether it uses
-            // R2 direct storage or Zero-Card branded mode (Workers / Workers KV).
+            // When user configured a custom branded URL:
+            //   - GitHub Pages / static hosts (*.github.io etc.): zero backend, wrap link in #f=...
+            //   - Cloudflare Worker: auto-detect R2 direct storage vs Zero-Card /api/register
             val normalizedCfUrl = normalizeCloudflareUrl(cloudflareWorkerUrl)
             if (normalizedCfUrl.isNotEmpty()) {
-                val cfSecret = cloudflareUploadSecret.trim()
                 val title = displayTitle?.takeIf { it.isNotBlank() } ?: safeName
+
+                if (isStaticBrandedPageUrl(normalizedCfUrl)) {
+                    val hostUpload = uploadToDirectHostPool(
+                        file = fileToUpload,
+                        safeName = safeName,
+                        mediaType = mediaType,
+                        fileSize = fileSize,
+                        category = category,
+                        expiryPreset = expiryPreset,
+                        itemIndex = itemIndex,
+                        totalItems = totalItems,
+                        onProgress = onProgress
+                    )
+                    if (hostUpload.isFailure) {
+                        return@withContext Result.failure(
+                            hostUpload.exceptionOrNull()
+                                ?: IllegalStateException("ফাইল আপলোড সম্পন্ন হয়নি।")
+                        )
+                    }
+                    val hosted = hostUpload.getOrThrow()
+                    val branded = buildStaticBrandedLink(
+                        pageBaseUrl = normalizedCfUrl,
+                        targetUrl = hosted.downloadUrl,
+                        safeName = safeName,
+                        title = title,
+                        categoryLabel = category.label,
+                        mimeType = mimeType.ifBlank { "application/octet-stream" },
+                        totalBytes = hosted.uploadedBytes,
+                        effectiveExpiryMillis = hosted.effectiveExpiryMillis
+                    )
+                    return@withContext Result.success(branded)
+                }
+
+                val cfSecret = cloudflareUploadSecret.trim()
                 val healthMode = runCatching { fetchCloudflareMode(normalizedCfUrl, cfSecret) }
                 if (healthMode.isFailure) {
                     return@withContext Result.failure(
@@ -353,14 +388,72 @@ class CloudUploadManager(private val context: Context) {
         }
     }
 
+    private fun isStaticBrandedPageUrl(normalizedUrl: String): Boolean {
+        val host = runCatching { Uri.parse(normalizedUrl).host?.lowercase() }.getOrNull().orEmpty()
+        return host.endsWith(".github.io") ||
+            host.endsWith(".netlify.app") ||
+            host.endsWith(".vercel.app") ||
+            host.endsWith(".pages.dev")
+    }
+
+    private fun buildStaticBrandedLink(
+        pageBaseUrl: String,
+        targetUrl: String,
+        safeName: String,
+        title: String,
+        categoryLabel: String,
+        mimeType: String,
+        totalBytes: Long,
+        effectiveExpiryMillis: Long?
+    ): CloudUploadResult {
+        val expiresAt = effectiveExpiryMillis?.let { System.currentTimeMillis() + it } ?: 0L
+        val compact = JSONObject().apply {
+            put("t", title.take(140))
+            put("f", safeName.take(160))
+            put("c", categoryLabel.take(30))
+            put("m", mimeType.take(100))
+            put("s", totalBytes)
+            put("u", targetUrl)
+            put("e", expiresAt)
+        }
+        val encoded = Base64.encodeToString(
+            compact.toString().toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        val cleanBase = pageBaseUrl.trimEnd('/')
+        return CloudUploadResult(
+            downloadUrl = "$cleanBase/#f=$encoded",
+            providerName = "Tamim Pages",
+            uploadedBytes = totalBytes,
+            effectiveExpiryMillis = effectiveExpiryMillis
+        )
+    }
+
     suspend fun testCloudflareConnection(
         workerUrl: String,
         secret: String
     ): Result<String> = withContext(Dispatchers.IO) {
         val baseUrl = normalizeCloudflareUrl(workerUrl)
         if (baseUrl.isEmpty()) {
-            return@withContext Result.failure(IllegalArgumentException("আগে আপনার Cloudflare Worker URL দিন।"))
+            return@withContext Result.failure(IllegalArgumentException("আগে আপনার GitHub Pages বা Worker URL দিন।"))
         }
+
+        if (isStaticBrandedPageUrl(baseUrl)) {
+            val req = Request.Builder()
+                .url(baseUrl)
+                .header("User-Agent", "TamimDownloader/1.0 Android")
+                .get()
+                .build()
+            return@withContext runCatching {
+                client.newCall(req).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("পেজটি পাওয়া যায়নি (HTTP ${response.code})। GitHub Pages চালু আছে কিনা দেখুন।")
+                    }
+                    "ব্র্যান্ডেড ডাউনলোড পেজ সফলভাবে সংযুক্ত! (কোনো কার্ড বা সার্ভার লাগে না)"
+                }
+            }
+        }
+
         val reqBuilder = Request.Builder()
             .url("$baseUrl/api/health")
             .header("User-Agent", "TamimDownloader/1.0 Android")

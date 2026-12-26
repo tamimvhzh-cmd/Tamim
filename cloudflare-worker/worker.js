@@ -154,14 +154,8 @@ export default {
         });
       }
 
-      // 3. Direct R2 binary upload (only when FILES_BUCKET is bound)
+      // 3. Direct upload endpoint (uses R2 if bound; otherwise seamlessly works in Zero-Card mode too!)
       if (path === "/api/upload" && method === "POST") {
-        if (!env.FILES_BUCKET) {
-          return jsonResponse({
-            ok: false,
-            error: "R2 বাকেট যুক্ত করা নেই। কার্ড-ফ্রি মোডের জন্য /api/register ব্যবহার করুন।",
-          }, 400);
-        }
         if (!checkAuth(request, env)) {
           return jsonResponse({ ok: false, error: "Unauthorized: ভুল সিক্রেট কী" }, 401);
         }
@@ -182,44 +176,109 @@ export default {
         const maxDownloads =
           maxDownloadsRaw && Number(maxDownloadsRaw) > 0 ? Math.floor(Number(maxDownloadsRaw)) : null;
 
-        const token = await generateUniqueToken(env);
         const now = Date.now();
         const expiresAt =
           expiryHours > 0 && Number.isFinite(expiryHours)
             ? now + Math.floor(expiryHours * 3600 * 1000)
             : null;
-
         const sizeBytes = file.size || 0;
-        await env.FILES_BUCKET.put(`files/${token}`, file.stream(), {
-          httpMetadata: { contentType: mimeType },
-          customMetadata: { originalFileName, title: rawTitle.slice(0, 140) },
-        });
 
-        const meta = {
-          token,
-          title: rawTitle.slice(0, 160),
-          originalFileName,
-          category,
-          mimeType,
-          sizeBytes,
-          createdAt: now,
-          expiresAt,
-          maxDownloads,
-          downloads: 0,
-          isExternal: false,
+        // If R2 is bound, store directly in R2
+        if (env.FILES_BUCKET) {
+          const token = await generateUniqueToken(env);
+          await env.FILES_BUCKET.put(`files/${token}`, file.stream(), {
+            httpMetadata: { contentType: mimeType },
+            customMetadata: { originalFileName, title: rawTitle.slice(0, 140) },
+          });
+
+          const meta = {
+            token,
+            title: rawTitle.slice(0, 160),
+            originalFileName,
+            category,
+            mimeType,
+            sizeBytes,
+            createdAt: now,
+            expiresAt,
+            maxDownloads,
+            downloads: 0,
+            isExternal: false,
+          };
+          await saveMeta(env, token, meta);
+
+          const downloadPageUrl = `${url.origin}/d/${token}`;
+          return jsonResponse({
+            ok: true,
+            token,
+            downloadPageUrl,
+            directUrl: `${downloadPageUrl}?raw=1`,
+            sizeBytes,
+            expiresAt,
+            provider: brandName,
+            storageMode: "r2",
+          });
+        }
+
+        // Zero-Card fallback for /api/upload (works with BOTH old & new APK builds!)
+        const relayed = await relayFileToExternalHost(file, originalFileName, mimeType, expiryHours);
+        const effectiveExpiresAt = relayed.effectiveExpiryMillis
+          ? now + relayed.effectiveExpiryMillis
+          : expiresAt;
+
+        if (env.LINKS_KV) {
+          const token = await generateUniqueToken(env);
+          const meta = {
+            token,
+            title: rawTitle.slice(0, 160),
+            originalFileName,
+            category,
+            mimeType,
+            sizeBytes,
+            targetUrl: relayed.targetUrl,
+            createdAt: now,
+            expiresAt: effectiveExpiresAt,
+            maxDownloads,
+            downloads: 0,
+            isExternal: true,
+          };
+          await saveMeta(env, token, meta);
+          const downloadPageUrl = `${url.origin}/d/${token}`;
+          return jsonResponse({
+            ok: true,
+            token,
+            downloadPageUrl,
+            directUrl: `${downloadPageUrl}?raw=1`,
+            sizeBytes,
+            expiresAt: effectiveExpiresAt,
+            provider: brandName,
+            storageMode: "kv_branded",
+          });
+        }
+
+        const compact = {
+          t: rawTitle.slice(0, 140),
+          f: originalFileName.slice(0, 160),
+          c: category.slice(0, 30),
+          m: mimeType.slice(0, 100),
+          s: sizeBytes,
+          u: relayed.targetUrl,
+          e: effectiveExpiresAt || 0,
+          x: maxDownloads || 0,
         };
-        await saveMeta(env, token, meta);
-
+        const encoded = encodeBase64Url(JSON.stringify(compact));
+        const sig = await signStateless(encoded, env);
+        const token = sig ? `s.${encoded}.${sig}` : `s.${encoded}`;
         const downloadPageUrl = `${url.origin}/d/${token}`;
+
         return jsonResponse({
           ok: true,
           token,
           downloadPageUrl,
           directUrl: `${downloadPageUrl}?raw=1`,
           sizeBytes,
-          expiresAt,
+          expiresAt: effectiveExpiresAt,
           provider: brandName,
-          storageMode: "r2",
+          storageMode: "stateless_branded",
         });
       }
 
@@ -341,6 +400,91 @@ function isDirectBinaryHost(rawUrl) {
   } catch (_) {
     return false;
   }
+}
+
+async function relayFileToExternalHost(file, safeName, mimeType, expiryHours) {
+  const bytes = await file.arrayBuffer();
+  if (!bytes || bytes.byteLength <= 0) {
+    throw new Error("ফাইলটি খালি (0 বাইট)।");
+  }
+  const timeParam =
+    expiryHours <= 1 ? "1h" : expiryHours <= 12 ? "12h" : expiryHours <= 24 ? "24h" : "72h";
+  const litterboxMillis =
+    timeParam === "1h"
+      ? 3600000
+      : timeParam === "12h"
+      ? 43200000
+      : timeParam === "24h"
+      ? 86400000
+      : 259200000;
+
+  const tryLitterbox = async () => {
+    const fd = new FormData();
+    fd.append("reqtype", "fileupload");
+    fd.append("time", timeParam);
+    fd.append("fileToUpload", new Blob([bytes], { type: mimeType }), safeName);
+    const res = await fetch("https://litterbox.catbox.moe/resources/internals/api.php", {
+      method: "POST",
+      headers: { "User-Agent": "TamimDownloader-Worker/1.0" },
+      body: fd,
+    });
+    const text = (await res.text()).trim();
+    if (!res.ok || !text.startsWith("https://")) {
+      throw new Error(`Litterbox HTTP ${res.status}`);
+    }
+    return { targetUrl: text, effectiveExpiryMillis: litterboxMillis };
+  };
+
+  const tryCatbox = async () => {
+    const fd = new FormData();
+    fd.append("reqtype", "fileupload");
+    fd.append("fileToUpload", new Blob([bytes], { type: mimeType }), safeName);
+    const res = await fetch("https://catbox.moe/user/api.php", {
+      method: "POST",
+      headers: { "User-Agent": "TamimDownloader-Worker/1.0" },
+      body: fd,
+    });
+    const text = (await res.text()).trim();
+    if (!res.ok || !text.startsWith("https://")) {
+      throw new Error(`Catbox HTTP ${res.status}`);
+    }
+    return { targetUrl: text, effectiveExpiryMillis: null };
+  };
+
+  const tryTmpFiles = async () => {
+    const fd = new FormData();
+    fd.append("file", new Blob([bytes], { type: mimeType }), safeName);
+    const res = await fetch("https://tmpfiles.org/api/v1/upload", {
+      method: "POST",
+      headers: { "User-Agent": "TamimDownloader-Worker/1.0" },
+      body: fd,
+    });
+    const json = await res.json().catch(() => null);
+    const pageUrl = json?.data?.url || "";
+    if (!res.ok || !pageUrl.startsWith("http")) {
+      throw new Error(`TmpFiles HTTP ${res.status}`);
+    }
+    const httpsUrl = pageUrl.replace(/^http:\/\//i, "https://");
+    const directUrl = httpsUrl.includes("tmpfiles.org/dl/")
+      ? httpsUrl
+      : httpsUrl.replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
+    return { targetUrl: directUrl, effectiveExpiryMillis: 3600000 };
+  };
+
+  const isPermanent = !Number.isFinite(expiryHours) || expiryHours <= 0;
+  const attempts = isPermanent
+    ? [tryCatbox, tryLitterbox, tryTmpFiles]
+    : [tryLitterbox, tryTmpFiles, tryCatbox];
+
+  let lastErr = "আপলোড ব্যর্থ হয়েছে";
+  for (const fn of attempts) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = String(e?.message || e);
+    }
+  }
+  throw new Error(`ফাইল হোস্টে আপলোড করা যায়নি (${lastErr})`);
 }
 
 async function serveExternalFile(request, env, ctx, token, meta, isPreview, headOnly) {

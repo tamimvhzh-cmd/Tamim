@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tamim Downloader</title>
+  <link rel="icon" href="./avatar.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 88% 10%, rgba(0, 229, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 12% 92%, rgba(99, 102, 241, 0.18), transparent 44%),
+        #070B12;
+      color: #F1F5F9;
+      font-family: "Hind Siliguri", "Space Grotesk", system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(15, 22, 35, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 26px;
+      padding: 26px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .avatar {
+      width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+      border: 2px solid #00E5FF; box-shadow: 0 0 18px rgba(0, 229, 255, 0.35); flex-shrink: 0;
+    }
+    .brand-name { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; color: #F1F5F9; line-height: 1.2; }
+    .brand-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #7CF3FF; margin-top: 2px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 10px #10B981; animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+    .preview-box {
+      width: 100%; border-radius: 18px; overflow: hidden; margin-bottom: 18px;
+      background: #0F172A; border: 1px solid #243249; max-height: 260px;
+      display: none; align-items: center; justify-content: center;
+    }
+    .preview-box.visible { display: flex; }
+    .preview-box img, .preview-box video { width: 100%; max-height: 260px; object-fit: cover; display: block; }
+    h1 { font-size: 22px; line-height: 1.3; color: #F8FAFC; margin-bottom: 6px; word-break: break-word; }
+    .filename { font-family: "JetBrains Mono", monospace; font-size: 12px; color: #94A3B8; margin-bottom: 18px; word-break: break-all; }
+    .sub { color: #94A3B8; font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .stat { background: #172133; border: 1px solid #243249; border-radius: 14px; padding: 11px 13px; }
+    .stat-label { font-size: 11px; color: #94A3B8; margin-bottom: 3px; }
+    .stat-value { font-size: 14px; font-weight: 700; color: #F1F5F9; word-break: break-word; }
+    .stat-value.cyan { color: #00E5FF; }
+    .stat-value.green { color: #6EE7B7; }
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%;
+      text-decoration: none; background: linear-gradient(135deg, #00E5FF 0%, #0EA5E9 100%);
+      color: #04101A; font-weight: 700; font-size: 16px; padding: 15px 20px; border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 229, 255, 0.3); transition: transform 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .footer { margin-top: 18px; text-align: center; font-size: 12px; color: #64748B; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand-row">
+      <img class="avatar" src="./avatar.png" alt="Tamim Downloader" />
+      <div>
+        <div class="brand-name">Tamim Downloader</div>
+        <div class="brand-badge"><span class="live-dot"></span> অফিসিয়াল ডাউনলোড পেজ</div>
+      </div>
+    </div>
+
+    <div id="previewBox" class="preview-box"></div>
+
+    <h1 id="heading">Tamim Downloader</h1>
+    <div id="filename" class="filename hidden"></div>
+    <p id="sub" class="sub">এই পেজটি সরাসরি আপনার বন্ধুদের সাথে ছবি, ভিডিও, APK ও যেকোনো ফাইল শেয়ার করার জন্য তৈরি। ফাইল ডাউনলোড করতে আপনার পাওয়া সম্পূর্ণ লিংকটি খুলুন।</p>
+
+    <div id="statsGrid" class="stats-grid">
+      <div class="stat"><div class="stat-label">স্ট্যাটাস</div><div class="stat-value green">অনলাইন</div></div>
+      <div class="stat"><div class="stat-label">নেটওয়ার্ক</div><div class="stat-value cyan">সবখানে চলে</div></div>
+    </div>
+
+    <a id="downloadBtn" class="btn hidden" href="#" rel="noopener noreferrer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span id="downloadBtnText">ডাউনলোড করুন</span>
+    </a>
+
+    <div class="footer">Powered by Tamim Downloader · নিরাপদ ডাইরেক্ট ডাউনলোড</div>
+  </div>
+
+  <script>
+    (function () {
+      function isAllowedUrl(rawUrl) {
+        try {
+          var parsed = new URL(rawUrl);
+          if (parsed.protocol !== "https:") return false;
+          var host = parsed.hostname.toLowerCase();
+          return (
+            host === "litter.catbox.moe" ||
+            host === "files.catbox.moe" ||
+            host === "tmpfiles.org" ||
+            host === "gofile.io" ||
+            host.endsWith(".gofile.io")
+          );
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function isDirectBinary(rawUrl) {
+        try {
+          var parsed = new URL(rawUrl);
+          var host = parsed.hostname.toLowerCase();
+          return (
+            host === "litter.catbox.moe" ||
+            host === "files.catbox.moe" ||
+            (host === "tmpfiles.org" && parsed.pathname.indexOf("/dl/") === 0)
+          );
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function decodeBase64Url(str) {
+        var b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        var binary = atob(b64);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return "0 B";
+        var units = ["B", "KB", "MB", "GB"];
+        var idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        return idx === 0 ? bytes + " B" : (bytes / Math.pow(1024, idx)).toFixed(1) + " " + units[idx];
+      }
+
+      function formatRemaining(expiresAt) {
+        if (!expiresAt || expiresAt <= 0) return "স্থায়ী লিংক";
+        var diff = expiresAt - Date.now();
+        if (diff <= 0) return "মেয়াদ শেষ";
+        var mins = Math.floor(diff / 60000);
+        var hrs = Math.floor(mins / 60);
+        var days = Math.floor(hrs / 24);
+        if (days >= 1) return days + " দিন " + (hrs % 24) + " ঘণ্টা বাকি";
+        if (hrs >= 1) return hrs + " ঘণ্টা " + (mins % 60) + " মি বাকি";
+        return Math.max(1, mins) + " মি বাকি";
+      }
+
+      function addStat(grid, label, value, colorClass) {
+        var box = document.createElement("div");
+        box.className = "stat";
+        var lbl = document.createElement("div");
+        lbl.className = "stat-label";
+        lbl.textContent = label;
+        var val = document.createElement("div");
+        val.className = "stat-value" + (colorClass ? " " + colorClass : "");
+        val.textContent = value;
+        box.appendChild(lbl);
+        box.appendChild(val);
+        grid.appendChild(box);
+      }
+
+      var rawToken = "";
+      if (window.location.hash && window.location.hash.length > 3) {
+        var hashParams = new URLSearchParams(window.location.hash.slice(1));
+        rawToken = hashParams.get("f") || "";
+      }
+      if (!rawToken) {
+        var qParams = new URLSearchParams(window.location.search);
+        rawToken = qParams.get("f") || "";
+      }
+      if (!rawToken) return;
+
+      var data;
+      try {
+        data = JSON.parse(decodeBase64Url(rawToken));
+      } catch (e) {
+        document.getElementById("heading").textContent = "লিংকটি সঠিক নয়";
+        document.getElementById("sub").textContent = "এই ডাউনলোড লিংকটি অসম্পূর্ণ বা নষ্ট হয়ে গেছে।";
+        return;
+      }
+
+      if (!data || !isAllowedUrl(data.u)) {
+        document.getElementById("heading").textContent = "অসমর্থিত লিংক";
+        document.getElementById("sub").textContent = "এই ফাইলটির উৎস অনুমোদিত নয়।";
+        return;
+      }
+
+      var heading = document.getElementById("heading");
+      var filenameEl = document.getElementById("filename");
+      var sub = document.getElementById("sub");
+      var grid = document.getElementById("statsGrid");
+      var btn = document.getElementById("downloadBtn");
+      var btnText = document.getElementById("downloadBtnText");
+      var previewBox = document.getElementById("previewBox");
+
+      var title = String(data.t || data.f || "Shared File");
+      var origName = String(data.f || title);
+      var category = String(data.c || "ফাইল");
+      var mime = String(data.m || "").toLowerCase();
+      var sizeBytes = Number(data.s) || 0;
+      var expiresAt = Number(data.e) || 0;
+      var direct = isDirectBinary(data.u);
+
+      document.title = title + " · Tamim Downloader";
+      heading.textContent = title;
+      filenameEl.textContent = origName;
+      filenameEl.classList.remove("hidden");
+      sub.classList.add("hidden");
+
+      if (expiresAt > 0 && expiresAt <= Date.now()) {
+        grid.innerHTML = "";
+        addStat(grid, "স্ট্যাটাস", "মেয়াদ শেষ", "");
+        addStat(grid, "সাইজ", formatBytes(sizeBytes), "cyan");
+        sub.textContent = "এই ফাইলটির ডাউনলোড মেয়াদ শেষ হয়ে গেছে।";
+        sub.classList.remove("hidden");
+        return;
+      }
+
+      if (direct && mime.indexOf("image/") === 0) {
+        var img = document.createElement("img");
+        img.src = data.u;
+        img.alt = title;
+        previewBox.appendChild(img);
+        previewBox.classList.add("visible");
+      } else if (direct && mime.indexOf("video/") === 0) {
+        var video = document.createElement("video");
+        video.src = data.u;
+        video.controls = true;
+        video.preload = "metadata";
+        previewBox.appendChild(video);
+        previewBox.classList.add("visible");
+      }
+
+      grid.innerHTML = "";
+      addStat(grid, "ধরন", category, "cyan");
+      addStat(grid, "ফাইল সাইজ", formatBytes(sizeBytes), "");
+      addStat(grid, "স্ট্যাটাস", "ডাইরেক্ট চালু", "green");
+      addStat(grid, "মেয়াদ", formatRemaining(expiresAt), "");
+
+      btn.href = data.u;
+      if (direct) {
+        btn.setAttribute("download", origName);
+      } else {
+        btn.setAttribute("target", "_blank");
+      }
+      btnText.textContent = sizeBytes > 0 ? "ডাউনলোড করুন (" + formatBytes(sizeBytes) + ")" : "ডাউনলোড করুন";
+      btn.classList.remove("hidden");
+    })();
+  </script>
+</body>
+</html>

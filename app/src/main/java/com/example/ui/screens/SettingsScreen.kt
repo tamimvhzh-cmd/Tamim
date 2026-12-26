@@ -201,7 +201,7 @@ fun SettingsScreen(
                                     tint = if (isConfigured) EmeraldLive else ElectricCyan
                                 )
                                 Text(
-                                    text = "নিজস্ব Cloudflare সার্ভার",
+                                    text = "নিজস্ব নাম ও ডিজাইনের লিংক",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = TextPrimary
                                 )
@@ -216,7 +216,7 @@ fun SettingsScreen(
                             ) {
                                 PulsingLiveDot(isLive = isConfigured, size = 7.dp)
                                 Text(
-                                    text = if (isConfigured) "সংযুক্ত" else "সেট হয়নি",
+                                    text = if (isConfigured) "সংযুক্ত" else "ডিফল্ট চালু",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isConfigured) EmeraldLive else TextSecondary
                                 )
@@ -224,7 +224,7 @@ fun SettingsScreen(
                         }
 
                         Text(
-                            text = "কার্ড বা R2 ছাড়াই শুধু ফ্রি Cloudflare Worker URL বসিয়ে আপনার নিজের নাম ও ডার্ক-সায়ান ডিজাইনে ডাউনলোড লিংক তৈরি করুন। শর্ট লিংক ও ডাউনলোড কাউন্টারের জন্য ঐচ্ছিকভাবে ফ্রি Workers KV (LINKS_KV) যুক্ত করতে পারেন।",
+                            text = "সবচেয়ে সহজ: GitHub Pages চালু করে আপনার লিংকটি (যেমন tamimvhzh-cmd.github.io/...) এখানে বসান — কোনো Cloudflare, কোড বা কার্ড লাগবে না! খালি রাখলেও সরাসরি ফ্রি ইন্টারনেট লিংক কাজ করবে।",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -232,8 +232,8 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = cfUrlInput,
                             onValueChange = { cfUrlInput = it },
-                            label = { Text("Worker URL") },
-                            placeholder = { Text("https://tamim-downloader.yourname.workers.dev") },
+                            label = { Text("GitHub Pages বা Worker URL") },
+                            placeholder = { Text("https://tamimvhzh-cmd.github.io/Tamim") },
                             leadingIcon = {
                                 Icon(Icons.Rounded.Link, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
                             },
@@ -259,8 +259,8 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = cfSecretInput,
                             onValueChange = { cfSecretInput = it },
-                            label = { Text("Upload Secret Key (ঐচ্ছিক)") },
-                            placeholder = { Text("Worker এ UPLOAD_SECRET সেট করলে দিন") },
+                            label = { Text("Secret Key (শুধু Cloudflare-এর জন্য, ঐচ্ছিক)") },
+                            placeholder = { Text("GitHub Pages হলে খালি রাখুন") },
                             leadingIcon = {
                                 Icon(Icons.Rounded.Key, contentDescription = null, tint = IndigoPulse, modifier = Modifier.size(18.dp))
                             },
@@ -375,7 +375,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "সেটআপ গাইড: cloudflare-worker/SETUP_BN.md",
+                                text = "GitHub → Settings → Pages → Source: main /docs",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
                                 color = TextMuted,
                                 modifier = Modifier.weight(1f)
