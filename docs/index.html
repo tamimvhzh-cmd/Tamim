@@ -13,89 +13,187 @@
     body {
       min-height: 100vh;
       background:
-        radial-gradient(circle at 88% 10%, rgba(0, 229, 255, 0.16), transparent 42%),
-        radial-gradient(circle at 12% 92%, rgba(99, 102, 241, 0.18), transparent 44%),
-        #070B12;
-      color: #F1F5F9;
+        radial-gradient(circle at 85% 12%, rgba(0, 168, 198, 0.22), transparent 45%),
+        radial-gradient(circle at 12% 88%, rgba(79, 70, 229, 0.24), transparent 48%),
+        radial-gradient(circle at 50% 50%, rgba(5, 32, 41, 0.45), transparent 65%),
+        #020408;
+      color: #E8EEF7;
       font-family: "Hind Siliguri", "Space Grotesk", system-ui, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow-x: hidden;
     }
     .card {
+      position: relative;
       width: 100%;
-      max-width: 460px;
-      background: rgba(15, 22, 35, 0.92);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(0, 229, 255, 0.25);
-      border-radius: 26px;
+      max-width: 440px;
+      background: linear-gradient(165deg, rgba(12, 18, 32, 0.96) 0%, rgba(6, 10, 18, 0.98) 100%);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(0, 168, 198, 0.28);
+      border-radius: 28px;
       padding: 26px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+      box-shadow:
+        0 32px 90px rgba(0, 0, 0, 0.85),
+        0 0 60px rgba(0, 168, 198, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
-    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #192338;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .avatar-ring {
+      padding: 2px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00A8C6, #4F46E5);
+      box-shadow: 0 0 22px rgba(0, 168, 198, 0.35);
+      flex-shrink: 0;
+    }
     .avatar {
-      width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
-      border: 2px solid #00E5FF; box-shadow: 0 0 18px rgba(0, 229, 255, 0.35); flex-shrink: 0;
+      width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: block;
+      border: 2px solid #020408;
     }
-    .brand-name { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; color: #F1F5F9; line-height: 1.2; }
-    .brand-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #7CF3FF; margin-top: 2px; }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 10px #10B981; animation: pulse 1.8s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+    .brand-name {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #E8EEF7;
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: #38C6DE;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 12px #10B981;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
+    .badge-chip {
+      font-size: 11px;
+      font-weight: 600;
+      color: #38C6DE;
+      background: #052029;
+      border: 1px solid rgba(0, 168, 198, 0.32);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .preview-box {
-      width: 100%; border-radius: 18px; overflow: hidden; margin-bottom: 18px;
-      background: #0F172A; border: 1px solid #243249; max-height: 260px;
+      width: 100%; border-radius: 20px; overflow: hidden; margin-bottom: 18px;
+      background: #04070E; border: 1px solid #192338; max-height: 270px;
       display: none; align-items: center; justify-content: center;
     }
     .preview-box.visible { display: flex; }
-    .preview-box img, .preview-box video { width: 100%; max-height: 260px; object-fit: cover; display: block; }
-    h1 { font-size: 22px; line-height: 1.3; color: #F8FAFC; margin-bottom: 6px; word-break: break-word; }
-    .filename { font-family: "JetBrains Mono", monospace; font-size: 12px; color: #94A3B8; margin-bottom: 18px; word-break: break-all; }
-    .sub { color: #94A3B8; font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+    .preview-box img, .preview-box video { width: 100%; max-height: 270px; object-fit: cover; display: block; }
+    h1 { font-size: 21px; line-height: 1.32; color: #F1F5F9; margin-bottom: 6px; word-break: break-word; font-weight: 700; }
+    .filename {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: #8896AE;
+      background: #0E1525;
+      border: 1px solid #192338;
+      border-radius: 10px;
+      padding: 7px 11px;
+      margin-bottom: 18px;
+      word-break: break-all;
+    }
+    .sub { color: #8896AE; font-size: 14px; line-height: 1.65; margin-bottom: 20px; }
     .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-    .stat { background: #172133; border: 1px solid #243249; border-radius: 14px; padding: 11px 13px; }
-    .stat-label { font-size: 11px; color: #94A3B8; margin-bottom: 3px; }
-    .stat-value { font-size: 14px; font-weight: 700; color: #F1F5F9; word-break: break-word; }
-    .stat-value.cyan { color: #00E5FF; }
-    .stat-value.green { color: #6EE7B7; }
+    .stat {
+      background: linear-gradient(160deg, #0E1525 0%, #090E1A 100%);
+      border: 1px solid #192338;
+      border-radius: 16px;
+      padding: 12px 13px;
+    }
+    .stat-label { font-size: 11px; color: #526078; margin-bottom: 3px; font-weight: 600; }
+    .stat-value { font-size: 14.5px; font-weight: 700; color: #E8EEF7; word-break: break-word; }
+    .stat-value.aqua { color: #38C6DE; }
+    .stat-value.emerald { color: #34D399; }
     .btn {
       display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%;
-      text-decoration: none; background: linear-gradient(135deg, #00E5FF 0%, #0EA5E9 100%);
-      color: #04101A; font-weight: 700; font-size: 16px; padding: 15px 20px; border-radius: 16px;
-      box-shadow: 0 12px 30px rgba(0, 229, 255, 0.3); transition: transform 0.15s ease;
+      text-decoration: none; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #00A8C6 0%, #0284C7 55%, #4F46E5 100%);
+      color: #FFFFFF; font-family: inherit; font-weight: 700; font-size: 15.5px;
+      padding: 15px 20px; border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 168, 198, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
-    .btn:active { transform: scale(0.98); }
-    .footer { margin-top: 18px; text-align: center; font-size: 12px; color: #64748B; }
+    .btn:active { transform: scale(0.98); filter: brightness(0.94); }
+    .btn-secondary {
+      margin-top: 10px;
+      background: #0E1525;
+      color: #8896AE;
+      border: 1px solid #192338;
+      box-shadow: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 11px 16px;
+    }
+    .btn-secondary:active { color: #38C6DE; border-color: rgba(0, 168, 198, 0.45); }
+    .footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid #131B2C;
+      text-align: center;
+      font-size: 11.5px;
+      color: #526078;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="brand-row">
-      <img class="avatar" src="./avatar.png" alt="Tamim Downloader" />
-      <div>
-        <div class="brand-name">Tamim Downloader</div>
-        <div class="brand-badge"><span class="live-dot"></span> অফিসিয়াল ডাউনলোড পেজ</div>
+      <div class="brand-left">
+        <div class="avatar-ring">
+          <img class="avatar" src="./avatar.png" alt="Tamim Downloader" />
+        </div>
+        <div>
+          <div class="brand-name">Tamim Downloader</div>
+          <div class="brand-sub"><span class="live-dot"></span> অফিসিয়াল লিংক</div>
+        </div>
       </div>
+      <div id="catChip" class="badge-chip">ফাইল</div>
     </div>
 
     <div id="previewBox" class="preview-box"></div>
 
     <h1 id="heading">Tamim Downloader</h1>
     <div id="filename" class="filename hidden"></div>
-    <p id="sub" class="sub">এই পেজটি সরাসরি আপনার বন্ধুদের সাথে ছবি, ভিডিও, APK ও যেকোনো ফাইল শেয়ার করার জন্য তৈরি। ফাইল ডাউনলোড করতে আপনার পাওয়া সম্পূর্ণ লিংকটি খুলুন।</p>
+    <p id="sub" class="sub">আপনার বন্ধুদের সাথে দ্রুত ও নিরাপদে ছবি, ভিডিও, APK ও যেকোনো ফাইল শেয়ার করার জন্য তৈরি। ফাইল নামাতে আপনার পাওয়া সম্পূর্ণ লিংকটি খুলুন।</p>
 
     <div id="statsGrid" class="stats-grid">
-      <div class="stat"><div class="stat-label">স্ট্যাটাস</div><div class="stat-value green">অনলাইন</div></div>
-      <div class="stat"><div class="stat-label">নেটওয়ার্ক</div><div class="stat-value cyan">সবখানে চলে</div></div>
+      <div class="stat"><div class="stat-label">স্ট্যাটাস</div><div class="stat-value emerald">অনলাইন</div></div>
+      <div class="stat"><div class="stat-label">নেটওয়ার্ক</div><div class="stat-value aqua">সবখানে চলে</div></div>
     </div>
 
     <a id="downloadBtn" class="btn hidden" href="#" rel="noopener noreferrer">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span id="downloadBtnText">ডাউনলোড করুন</span>
     </a>
 
-    <div class="footer">Powered by Tamim Downloader · নিরাপদ ডাইরেক্ট ডাউনলোড</div>
+    <button id="copyBtn" class="btn btn-secondary hidden" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span id="copyBtnText">লিংক কপি করুন</span>
+    </button>
+
+    <div class="footer">Tamim Downloader · নিরাপদ ডাইরেক্ট ডাউনলোড</div>
   </div>
 
   <script>
@@ -201,10 +299,13 @@
 
       var heading = document.getElementById("heading");
       var filenameEl = document.getElementById("filename");
+      var catChip = document.getElementById("catChip");
       var sub = document.getElementById("sub");
       var grid = document.getElementById("statsGrid");
       var btn = document.getElementById("downloadBtn");
       var btnText = document.getElementById("downloadBtnText");
+      var copyBtn = document.getElementById("copyBtn");
+      var copyBtnText = document.getElementById("copyBtnText");
       var previewBox = document.getElementById("previewBox");
 
       var title = String(data.t || data.f || "Shared File");
@@ -217,6 +318,7 @@
 
       document.title = title + " · Tamim Downloader";
       heading.textContent = title;
+      catChip.textContent = category;
       filenameEl.textContent = origName;
       filenameEl.classList.remove("hidden");
       sub.classList.add("hidden");
@@ -224,7 +326,7 @@
       if (expiresAt > 0 && expiresAt <= Date.now()) {
         grid.innerHTML = "";
         addStat(grid, "স্ট্যাটাস", "মেয়াদ শেষ", "");
-        addStat(grid, "সাইজ", formatBytes(sizeBytes), "cyan");
+        addStat(grid, "সাইজ", formatBytes(sizeBytes), "aqua");
         sub.textContent = "এই ফাইলটির ডাউনলোড মেয়াদ শেষ হয়ে গেছে।";
         sub.classList.remove("hidden");
         return;
@@ -246,9 +348,9 @@
       }
 
       grid.innerHTML = "";
-      addStat(grid, "ধরন", category, "cyan");
+      addStat(grid, "ধরন", category, "aqua");
       addStat(grid, "ফাইল সাইজ", formatBytes(sizeBytes), "");
-      addStat(grid, "স্ট্যাটাস", "ডাইরেক্ট চালু", "green");
+      addStat(grid, "স্ট্যাটাস", "ডাইরেক্ট চালু", "emerald");
       addStat(grid, "মেয়াদ", formatRemaining(expiresAt), "");
 
       btn.href = data.u;
@@ -259,6 +361,16 @@
       }
       btnText.textContent = sizeBytes > 0 ? "ডাউনলোড করুন (" + formatBytes(sizeBytes) + ")" : "ডাউনলোড করুন";
       btn.classList.remove("hidden");
+
+      copyBtn.classList.remove("hidden");
+      copyBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(window.location.href).then(function () {
+            copyBtnText.textContent = "লিংক কপি হয়েছে!";
+            setTimeout(function () { copyBtnText.textContent = "লিংক কপি করুন"; }, 2000);
+          });
+        }
+      });
     })();
   </script>
 </body>

@@ -1,9 +1,9 @@
 package com.example.ui.screens
 
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +34,8 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.DEFAULT_BRANDED_PAGE_URL
 import com.example.data.HistoryStats
 import com.example.data.ServerState
 import com.example.data.SharedLinkEntity
@@ -75,15 +76,17 @@ import com.example.ui.components.PulsingLiveDot
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TamimBrandAvatar
+import com.example.ui.theme.CyanBright
 import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldLive
+import com.example.ui.theme.EmeraldSoft
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.IndigoContainer
 import com.example.ui.theme.IndigoPulse
-import com.example.ui.theme.InkOnCyan
 import com.example.ui.theme.ObsidianBase
+import com.example.ui.theme.SkyFile
 import com.example.ui.theme.SurfaceLayer1
 import com.example.ui.theme.SurfaceLayer2
 import com.example.ui.theme.TextPrimary
@@ -94,7 +97,6 @@ import com.example.ui.theme.VioletMedia
 @Composable
 fun HubScreen(
     serverState: ServerState,
-    cloudflareWorkerUrl: String = "",
     stats: HistoryStats,
     links: List<SharedLinkEntity>,
     nowTick: Long,
@@ -133,14 +135,14 @@ fun HubScreen(
                         .fillMaxWidth()
                         .padding(top = 4.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        TamimBrandAvatar(size = 46.dp)
-                        Column {
+                    TamimBrandAvatar(size = 48.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(
                                 text = "Tamim Downloader",
                                 style = MaterialTheme.typography.headlineMedium,
@@ -148,20 +150,25 @@ fun HubScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = "যেকোনো ফাইল শেয়ার করুন • পাবলিক ডাউনলোড লিংক",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ElectricCyan
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = null,
+                                tint = CyanBright,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
+                        Text(
+                            text = "নিজস্ব ডাউনলোড লিংক • যেকোনো নেটওয়ার্কে চলে",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CyanBright
+                        )
                     }
                 }
             }
 
-            // পাবলিক ইন্টারনেট ক্লাউড লিংক হিরো কার্ড
+            // গভীর প্রিমিয়াম হিরো কার্ড
             item {
-                CloudShareHeroCard(
-                    cloudflareWorkerUrl = cloudflareWorkerUrl,
+                LuxuryShareHeroCard(
                     onSelectAnyFile = onPickAnyFile
                 )
             }
@@ -173,19 +180,19 @@ fun HubScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MiniKpiTile(
-                        label = "ইন্টারনেট লিংক",
+                        label = "মোট লিংক",
                         value = stats.cloudLinks.toString(),
                         accent = ElectricCyan,
                         modifier = Modifier.weight(1f)
                     )
                     MiniKpiTile(
-                        label = "সক্রিয় লিংক",
+                        label = "সক্রিয়",
                         value = stats.activeLinks.toString(),
-                        accent = EmeraldLive,
+                        accent = EmeraldSoft,
                         modifier = Modifier.weight(1f)
                     )
                     MiniKpiTile(
-                        label = "মোট ডাউনলোড",
+                        label = "ডাউনলোড",
                         value = stats.totalDownloads.toString(),
                         accent = IndigoPulse,
                         modifier = Modifier.weight(1f)
@@ -205,7 +212,7 @@ fun HubScreen(
                             title = "ছবি",
                             subtitle = "অরিজিনাল কোয়ালিটি",
                             icon = Icons.Rounded.Image,
-                            accent = ElectricCyan,
+                            accent = CyanBright,
                             container = CyanContainer,
                             onClick = onPickPhotos,
                             modifier = Modifier
@@ -243,7 +250,7 @@ fun HubScreen(
                             title = "ইনস্টল অ্যাপ",
                             subtitle = "অ্যাপের APK লিংক",
                             icon = Icons.Rounded.Android,
-                            accent = EmeraldLive,
+                            accent = EmeraldSoft,
                             container = EmeraldContainer,
                             onClick = onOpenInstalledApps,
                             modifier = Modifier
@@ -264,7 +271,7 @@ fun HubScreen(
                                 onClick = onOpenHistory,
                                 modifier = Modifier.testTag("hub_view_all_history_button")
                             ) {
-                                Text("সব হিস্ট্রি (${links.size})", color = ElectricCyan)
+                                Text("সব হিস্ট্রি (${links.size})", color = CyanBright)
                             }
                         }
                     }
@@ -277,13 +284,13 @@ fun HubScreen(
                         EmptyStatePanel(
                             icon = Icons.Rounded.Link,
                             title = "এখনো কোনো লিংক তৈরি হয়নি",
-                            subtitle = "উপরের ছবি, ভিডিও, APK বা যেকোনো ফাইল সিলেক্ট করলেই একটি পাবলিক লিংক আসবে—যেটা যে কাউকে পাঠালেই সে ডাউনলোড করতে পারবে।",
+                            subtitle = "যেকোনো ছবি, ভিডিও, APK বা ফাইল সিলেক্ট করলেই সরাসরি আপনার নিজস্ব পেজে ডাউনলোড লিংক তৈরি হয়ে যাবে।",
                             action = {
                                 FilledTonalButton(
                                     onClick = onPickAnyFile,
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = CyanContainer,
-                                        contentColor = ElectricCyan
+                                        contentColor = CyanBright
                                     ),
                                     modifier = Modifier.testTag("hub_empty_pick_button")
                                 ) {
@@ -316,21 +323,21 @@ fun HubScreen(
 }
 
 @Composable
-private fun CloudShareHeroCard(
-    cloudflareWorkerUrl: String,
+private fun LuxuryShareHeroCard(
     onSelectAnyFile: () -> Unit
 ) {
-    val customHost = cloudflareWorkerUrl.trim().takeIf { it.isNotEmpty() }?.let { raw ->
-        runCatching { Uri.parse(raw).host }.getOrNull()?.takeIf { it.isNotBlank() }
-    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         color = SurfaceLayer1,
         border = BorderStroke(
             width = 1.dp,
             brush = Brush.linearGradient(
-                listOf(ElectricCyan.copy(alpha = 0.65f), IndigoPulse.copy(alpha = 0.4f), HairlineBorder)
+                listOf(
+                    ElectricCyan.copy(alpha = 0.65f),
+                    IndigoPulse.copy(alpha = 0.55f),
+                    HairlineBorder
+                )
             )
         )
     ) {
@@ -338,21 +345,21 @@ private fun CloudShareHeroCard(
             Canvas(modifier = Modifier.matchParentSize()) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(ElectricCyan.copy(alpha = 0.18f), Color.Transparent),
-                        center = Offset(size.width * 0.9f, size.height * 0.15f),
-                        radius = size.width * 0.62f
+                        colors = listOf(ElectricCyan.copy(alpha = 0.24f), Color.Transparent),
+                        center = Offset(size.width * 0.92f, size.height * 0.08f),
+                        radius = size.width * 0.68f
                     ),
-                    center = Offset(size.width * 0.9f, size.height * 0.15f),
-                    radius = size.width * 0.62f
+                    center = Offset(size.width * 0.92f, size.height * 0.08f),
+                    radius = size.width * 0.68f
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(IndigoPulse.copy(alpha = 0.14f), Color.Transparent),
-                        center = Offset(size.width * 0.1f, size.height * 0.95f),
-                        radius = size.width * 0.52f
+                        colors = listOf(IndigoPulse.copy(alpha = 0.22f), Color.Transparent),
+                        center = Offset(size.width * 0.06f, size.height * 0.96f),
+                        radius = size.width * 0.6f
                     ),
-                    center = Offset(size.width * 0.1f, size.height * 0.95f),
-                    radius = size.width * 0.52f
+                    center = Offset(size.width * 0.06f, size.height * 0.96f),
+                    radius = size.width * 0.6f
                 )
             }
 
@@ -372,21 +379,21 @@ private fun CloudShareHeroCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PulsingLiveDot(isLive = true, size = 9.dp)
+                        PulsingLiveDot(isLive = true, size = 8.dp)
                         Text(
-                            text = if (customHost != null) "আপনার নিজস্ব সার্ভার চালু" else "পাবলিক ইন্টারনেট লিংক চালু",
+                            text = "সরাসরি চালু",
                             style = MaterialTheme.typography.labelLarge,
-                            color = EmeraldLive,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = EmeraldSoft,
+                            maxLines = 1
                         )
                     }
 
                     Row(
                         modifier = Modifier
-                            .widthIn(max = 165.dp)
+                            .widthIn(max = 200.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .background(CyanContainer)
+                            .background(CyanContainer.copy(alpha = 0.9f))
+                            .border(1.dp, ElectricCyan.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -394,13 +401,13 @@ private fun CloudShareHeroCard(
                         Icon(
                             imageVector = Icons.Rounded.Public,
                             contentDescription = null,
-                            tint = ElectricCyan,
-                            modifier = Modifier.size(14.dp)
+                            tint = CyanBright,
+                            modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = customHost ?: "সব নেটওয়ার্কে চলে",
+                            text = DEFAULT_BRANDED_PAGE_URL.removePrefix("https://"),
                             style = MaterialTheme.typography.labelSmall,
-                            color = ElectricCyan,
+                            color = CyanBright,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -414,34 +421,42 @@ private fun CloudShareHeroCard(
                         color = TextPrimary
                     )
                     Text(
-                        text = "যেকোনো ছবি, ভিডিও, APK বা ফাইল আপলোড করলেই আসল ডাউনলোড লিংক তৈরি হবে। Wi-Fi বা মোবাইল ডেটা—যেকোনো জায়গা থেকে লিংকে ক্লিক করেই ডাউনলোড করা যাবে।",
+                        text = "ফাইল সিলেক্ট করলেই আপনার নিজের নাম, ছবি ও ডার্ক ডিজাইনের ডাউনলোড লিংক তৈরি হবে — কোনো সেটিংস লাগবে না।",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
 
-                Button(
-                    onClick = onSelectAnyFile,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ElectricCyan,
-                        contentColor = InkOnCyan
-                    ),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .testTag("hub_primary_upload_button")
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(ElectricCyan, SkyFile, IndigoPulse)
+                            )
+                        )
+                        .clickable(onClick = onSelectAnyFile)
+                        .testTag("hub_primary_upload_button"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CloudUpload,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "ফাইল সিলেক্ট করে লিংক তৈরি করুন",
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudUpload,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "ফাইল সিলেক্ট করে লিংক তৈরি করুন",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
                 }
             }
         }
@@ -464,11 +479,16 @@ private fun QuickShareTile(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = SurfaceLayer1,
-        border = BorderStroke(1.dp, HairlineBorder)
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.2f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(container.copy(alpha = 0.35f), Color.Transparent)
+                    )
+                )
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -476,14 +496,15 @@ private fun QuickShareTile(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(container),
+                    .background(container)
+                    .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
                     tint = accent,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(23.dp)
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -544,7 +565,7 @@ private fun ActiveLinkPreviewCard(
                             Icon(
                                 imageVector = Icons.Rounded.PushPin,
                                 contentDescription = "পিন করা",
-                                tint = ElectricCyan,
+                                tint = CyanBright,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -583,7 +604,7 @@ private fun ActiveLinkPreviewCard(
                     Icon(
                         imageVector = Icons.Rounded.Download,
                         contentDescription = null,
-                        tint = EmeraldLive,
+                        tint = EmeraldSoft,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -598,7 +619,7 @@ private fun ActiveLinkPreviewCard(
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = stringResource(R.string.cd_copy_link),
-                            tint = ElectricCyan,
+                            tint = CyanBright,
                             modifier = Modifier.size(20.dp)
                         )
                     }
