@@ -2,9 +2,15 @@ name = "tamim-downloader"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 
-[[r2_buckets]]
-binding = "FILES_BUCKET"
-bucket_name = "tamim-downloader"
-
 [vars]
 BRAND_NAME = "Tamim Downloader"
+
+# Optional — NO CREDIT CARD REQUIRED (recommended for short links & download counters):
+# [[kv_namespaces]]
+# binding = "LINKS_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+# Optional — only uncomment if you have R2 Object Storage enabled:
+# [[r2_buckets]]
+# binding = "FILES_BUCKET"
+# bucket_name = "tamim-downloader"

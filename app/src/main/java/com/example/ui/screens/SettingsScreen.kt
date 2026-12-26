@@ -224,7 +224,7 @@ fun SettingsScreen(
                         }
 
                         Text(
-                            text = "আপনার নিজের নাম ও ডার্ক-সায়ান ডিজাইনে ডাউনলোড লিংক হোস্ট করতে Cloudflare Worker URL দিন। ফ্রি প্ল্যানে সর্বোচ্চ ১০০ MB পর্যন্ত ফাইল আপলোড করা যায়।",
+                            text = "কার্ড বা R2 ছাড়াই শুধু ফ্রি Cloudflare Worker URL বসিয়ে আপনার নিজের নাম ও ডার্ক-সায়ান ডিজাইনে ডাউনলোড লিংক তৈরি করুন। শর্ট লিংক ও ডাউনলোড কাউন্টারের জন্য ঐচ্ছিকভাবে ফ্রি Workers KV (LINKS_KV) যুক্ত করতে পারেন।",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

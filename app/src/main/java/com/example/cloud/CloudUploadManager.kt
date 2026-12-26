@@ -14,6 +14,7 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import org.json.JSONObject
 import java.io.File
@@ -117,72 +118,238 @@ class CloudUploadManager(private val context: Context) {
             val mediaType = mimeType.ifBlank { "application/octet-stream" }.toMediaTypeOrNull()
             val fileSize = fileToUpload.length()
 
-            // When user configured their own Cloudflare Worker, upload exclusively there so
-            // misconfiguration errors surface clearly instead of silently using third-party hosts.
+            // When user configured their own Cloudflare Worker, auto-detect whether it uses
+            // R2 direct storage or Zero-Card branded mode (Workers / Workers KV).
             val normalizedCfUrl = normalizeCloudflareUrl(cloudflareWorkerUrl)
             if (normalizedCfUrl.isNotEmpty()) {
-                val cfResult = runCatching {
-                    uploadToCloudflare(
-                        workerBaseUrl = normalizedCfUrl,
-                        secret = cloudflareUploadSecret.trim(),
-                        file = fileToUpload,
-                        safeName = safeName,
-                        title = displayTitle?.takeIf { it.isNotBlank() } ?: safeName,
-                        categoryLabel = category.label,
-                        mediaType = mediaType,
-                        totalBytes = fileSize,
-                        expiryPreset = expiryPreset,
-                        maxDownloads = maxDownloads,
-                        itemIndex = itemIndex,
-                        totalItems = totalItems,
-                        onProgress = onProgress
+                val cfSecret = cloudflareUploadSecret.trim()
+                val title = displayTitle?.takeIf { it.isNotBlank() } ?: safeName
+                val healthMode = runCatching { fetchCloudflareMode(normalizedCfUrl, cfSecret) }
+                if (healthMode.isFailure) {
+                    return@withContext Result.failure(
+                        healthMode.exceptionOrNull()
+                            ?: IllegalStateException("Cloudflare সার্ভারের সাথে সংযোগ করা যায়নি।")
                     )
                 }
-                return@withContext cfResult
-            }
-
-            val isApk = category == FileCategory.APK || category == FileCategory.APP_APK ||
-                safeName.lowercase().endsWith(".apk")
-
-            val providers: List<suspend () -> CloudUploadResult> = when {
-                isApk -> listOf(
-                    { uploadToGoFile(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                    { uploadToLitterbox(fileToUpload, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },
-                    { uploadToTmpFiles(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
-                )
-                expiryPreset == ExpiryPreset.NEVER -> listOf(
-                    { uploadToCatbox(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                    { uploadToGoFile(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                    { uploadToLitterbox(fileToUpload, safeName, mediaType, fileSize, ExpiryPreset.THREE_DAYS, itemIndex, totalItems, onProgress) },
-                    { uploadToTmpFiles(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
-                )
-                else -> listOf(
-                    { uploadToLitterbox(fileToUpload, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },
-                    { uploadToTmpFiles(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                    { uploadToGoFile(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                    { uploadToCatbox(fileToUpload, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
-                )
-            }
-
-            val errors = ArrayList<String>()
-            for (attempt in providers) {
-                val res = runCatching { attempt() }
-                if (res.isSuccess) {
-                    return@withContext res
-                } else {
-                    errors.add(res.exceptionOrNull()?.localizedMessage ?: "আপলোড ব্যর্থ")
+                val storageMode = healthMode.getOrThrow()
+                if (storageMode == "r2") {
+                    val cfResult = runCatching {
+                        uploadToCloudflare(
+                            workerBaseUrl = normalizedCfUrl,
+                            secret = cfSecret,
+                            file = fileToUpload,
+                            safeName = safeName,
+                            title = title,
+                            categoryLabel = category.label,
+                            mediaType = mediaType,
+                            totalBytes = fileSize,
+                            expiryPreset = expiryPreset,
+                            maxDownloads = maxDownloads,
+                            itemIndex = itemIndex,
+                            totalItems = totalItems,
+                            onProgress = onProgress
+                        )
+                    }
+                    return@withContext cfResult
                 }
+
+                // Zero-Card Mode: upload file to fast direct host, then wrap in user's own
+                // Cloudflare Worker branded link (https://<worker>/d/<token>)
+                val hostUpload = uploadToDirectHostPool(
+                    file = fileToUpload,
+                    safeName = safeName,
+                    mediaType = mediaType,
+                    fileSize = fileSize,
+                    category = category,
+                    expiryPreset = expiryPreset,
+                    itemIndex = itemIndex,
+                    totalItems = totalItems,
+                    onProgress = onProgress
+                )
+                if (hostUpload.isFailure) {
+                    return@withContext Result.failure(
+                        hostUpload.exceptionOrNull()
+                            ?: IllegalStateException("ফাইল আপলোড সম্পন্ন হয়নি।")
+                    )
+                }
+                val hosted = hostUpload.getOrThrow()
+                val wrapped = runCatching {
+                    registerBrandedCloudflareLink(
+                        workerBaseUrl = normalizedCfUrl,
+                        secret = cfSecret,
+                        targetUrl = hosted.downloadUrl,
+                        safeName = safeName,
+                        title = title,
+                        categoryLabel = category.label,
+                        mimeType = mimeType.ifBlank { "application/octet-stream" },
+                        totalBytes = hosted.uploadedBytes,
+                        expiryPreset = expiryPreset,
+                        effectiveExpiryMillis = hosted.effectiveExpiryMillis,
+                        maxDownloads = maxDownloads
+                    )
+                }
+                return@withContext wrapped
             }
 
-            Result.failure(
-                IllegalStateException(
-                    "ইন্টারনেট আপলোড সম্পন্ন হয়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন। (${errors.lastOrNull() ?: ""})"
-                )
+            val hostResult = uploadToDirectHostPool(
+                file = fileToUpload,
+                safeName = safeName,
+                mediaType = mediaType,
+                fileSize = fileSize,
+                category = category,
+                expiryPreset = expiryPreset,
+                itemIndex = itemIndex,
+                totalItems = totalItems,
+                onProgress = onProgress
             )
+            return@withContext hostResult
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
             tempFile?.let { runCatching { if (it.exists()) it.delete() } }
+        }
+    }
+
+    private suspend fun uploadToDirectHostPool(
+        file: File,
+        safeName: String,
+        mediaType: MediaType?,
+        fileSize: Long,
+        category: FileCategory,
+        expiryPreset: ExpiryPreset,
+        itemIndex: Int,
+        totalItems: Int,
+        onProgress: (CloudUploadProgress) -> Unit
+    ): Result<CloudUploadResult> {
+        val isApk = category == FileCategory.APK || category == FileCategory.APP_APK ||
+            safeName.lowercase().endsWith(".apk")
+
+        val providers: List<suspend () -> CloudUploadResult> = when {
+            isApk -> listOf(
+                { uploadToLitterbox(file, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },
+                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
+            )
+            expiryPreset == ExpiryPreset.NEVER -> listOf(
+                { uploadToCatbox(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToLitterbox(file, safeName, mediaType, fileSize, ExpiryPreset.THREE_DAYS, itemIndex, totalItems, onProgress) },
+                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
+            )
+            else -> listOf(
+                { uploadToLitterbox(file, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },
+                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToCatbox(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
+            )
+        }
+
+        val errors = ArrayList<String>()
+        for (attempt in providers) {
+            val res = runCatching { attempt() }
+            if (res.isSuccess) return res
+            errors.add(res.exceptionOrNull()?.localizedMessage ?: "আপলোড ব্যর্থ")
+        }
+
+        return Result.failure(
+            IllegalStateException(
+                "ইন্টারনেট আপলোড সম্পন্ন হয়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন। (${errors.lastOrNull() ?: ""})"
+            )
+        )
+    }
+
+    private fun fetchCloudflareMode(workerBaseUrl: String, secret: String): String {
+        val reqBuilder = Request.Builder()
+            .url("$workerBaseUrl/api/health")
+            .header("User-Agent", "TamimDownloader/1.0 Android")
+            .get()
+        if (secret.isNotEmpty()) {
+            reqBuilder.header("Authorization", "Bearer $secret")
+        }
+        client.newCall(reqBuilder.build()).execute().use { response ->
+            val raw = response.body?.string()?.trim().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+                ?: throw IllegalStateException("Cloudflare সার্ভার থেকে সঠিক উত্তর আসেনি (HTTP ${response.code})। URL চেক করুন।")
+            if (!response.isSuccessful || !json.optBoolean("ok", false)) {
+                throw IllegalStateException(json.optString("message").ifBlank { "Cloudflare সার্ভার চালু নেই।" })
+            }
+            if (!json.optBoolean("authOk", true)) {
+                throw IllegalStateException("UPLOAD_SECRET মিলছে না। সেটিংস থেকে সিক্রেট কী চেক করুন।")
+            }
+            return json.optString("storageMode").ifBlank {
+                if (json.optBoolean("bucketBound", false)) "r2" else "stateless_branded"
+            }
+        }
+    }
+
+    private fun registerBrandedCloudflareLink(
+        workerBaseUrl: String,
+        secret: String,
+        targetUrl: String,
+        safeName: String,
+        title: String,
+        categoryLabel: String,
+        mimeType: String,
+        totalBytes: Long,
+        expiryPreset: ExpiryPreset,
+        effectiveExpiryMillis: Long?,
+        maxDownloads: Int?
+    ): CloudUploadResult {
+        val expiryHours = when {
+            effectiveExpiryMillis != null -> (effectiveExpiryMillis / (60L * 60L * 1000L)).coerceAtLeast(1L)
+            expiryPreset == ExpiryPreset.NEVER -> 0L
+            else -> when (expiryPreset) {
+                ExpiryPreset.ONE_HOUR -> 1L
+                ExpiryPreset.TWELVE_HOURS -> 12L
+                ExpiryPreset.TWENTY_FOUR_HOURS -> 24L
+                ExpiryPreset.THREE_DAYS -> 72L
+                ExpiryPreset.SEVEN_DAYS -> 168L
+                ExpiryPreset.NEVER -> 0L
+            }
+        }
+
+        val payload = JSONObject().apply {
+            put("targetUrl", targetUrl)
+            put("title", title)
+            put("originalFileName", safeName)
+            put("category", categoryLabel)
+            put("mimeType", mimeType)
+            put("sizeBytes", totalBytes)
+            put("expiryHours", expiryHours)
+            if (maxDownloads != null && maxDownloads > 0) {
+                put("maxDownloads", maxDownloads)
+            }
+        }
+
+        val reqBuilder = Request.Builder()
+            .url("$workerBaseUrl/api/register")
+            .header("User-Agent", "TamimDownloader/1.0 Android")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull()))
+        if (secret.isNotEmpty()) {
+            reqBuilder.header("Authorization", "Bearer $secret")
+        }
+
+        client.newCall(reqBuilder.build()).execute().use { response ->
+            val raw = response.body?.string()?.trim().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (!response.isSuccessful || json == null || !json.optBoolean("ok", false)) {
+                val err = json?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: raw.take(100).ifBlank { "HTTP ${response.code}" }
+                throw IllegalStateException("Cloudflare লিংক তৈরি হয়নি: $err")
+            }
+
+            val pageUrl = json.optString("downloadPageUrl").ifBlank { json.optString("directUrl") }
+            if (!pageUrl.startsWith("http")) {
+                throw IllegalStateException("Cloudflare থেকে সঠিক ব্র্যান্ডেড লিংক আসেনি।")
+            }
+
+            val providerLabel = json.optString("provider").ifBlank { "Tamim Cloudflare" }
+            return CloudUploadResult(
+                downloadUrl = pageUrl,
+                providerName = providerLabel,
+                uploadedBytes = totalBytes,
+                effectiveExpiryMillis = effectiveExpiryMillis
+            )
         }
     }
 
