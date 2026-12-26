@@ -193,16 +193,16 @@ class CloudUploadManager(private val context: Context) {
             safeName.lowercase().endsWith(".apk")
 
         val providers: List<suspend () -> CloudUploadResult> = when {
-            isApk -> listOf(
-                { uploadToLitterbox(file, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },
-                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
-            )
             expiryPreset == ExpiryPreset.NEVER -> listOf(
                 { uploadToCatbox(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
                 { uploadToLitterbox(file, safeName, mediaType, fileSize, ExpiryPreset.THREE_DAYS, itemIndex, totalItems, onProgress) },
-                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
-                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
+                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
+            )
+            isApk -> listOf(
+                { uploadToLitterbox(file, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },
+                { uploadToGoFile(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) },
+                { uploadToTmpFiles(file, safeName, mediaType, fileSize, itemIndex, totalItems, onProgress) }
             )
             else -> listOf(
                 { uploadToLitterbox(file, safeName, mediaType, fileSize, expiryPreset, itemIndex, totalItems, onProgress) },

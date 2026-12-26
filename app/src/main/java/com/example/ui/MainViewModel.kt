@@ -453,11 +453,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isGeneratingLinks.value = false
             _readyLinks.value = created
             refreshCacheSize()
+            val fellBackFromPermanent = linkMode == LinkMode.PUBLIC_CLOUD &&
+                expiryPreset == ExpiryPreset.NEVER &&
+                created.any { it.expiresAt != null }
             _messages.emit(
-                if (created.size == 1) {
-                    if (linkMode == LinkMode.PUBLIC_CLOUD) "পাবলিক ডাউনলোড লিংক তৈরি হয়েছে!" else "Wi-Fi ডাউনলোড লিংক তৈরি হয়েছে!"
-                } else {
-                    "${created.size}টি ডাউনলোড লিংক তৈরি হয়েছে!"
+                when {
+                    fellBackFromPermanent ->
+                        "স্থায়ী সার্ভার ব্যস্ত থাকায় সাময়িক মেয়াদে লিংক তৈরি হয়েছে — পরে আবার চেষ্টা করতে পারেন।"
+                    created.size == 1 && linkMode == LinkMode.PUBLIC_CLOUD && expiryPreset == ExpiryPreset.NEVER ->
+                        "স্থায়ী ডাউনলোড লিংক তৈরি হয়েছে!"
+                    created.size == 1 && linkMode == LinkMode.PUBLIC_CLOUD ->
+                        "পাবলিক ডাউনলোড লিংক তৈরি হয়েছে!"
+                    created.size == 1 ->
+                        "Wi-Fi ডাউনলোড লিংক তৈরি হয়েছে!"
+                    else ->
+                        "${created.size}টি ডাউনলোড লিংক তৈরি হয়েছে!"
                 }
             )
         }
