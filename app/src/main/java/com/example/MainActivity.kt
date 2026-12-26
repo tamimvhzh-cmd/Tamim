@@ -144,6 +144,9 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
     val qrModalLink by viewModel.qrModalLink.collectAsStateWithLifecycle()
     val detailLinkId by viewModel.detailLinkId.collectAsStateWithLifecycle()
     val cacheSizeBytes by viewModel.cacheSizeBytes.collectAsStateWithLifecycle()
+    val isTestingCloudflare by viewModel.isTestingCloudflare.collectAsStateWithLifecycle()
+    val cloudflareTestStatus by viewModel.cloudflareTestStatus.collectAsStateWithLifecycle()
+    val cloudflareTestSuccess by viewModel.cloudflareTestSuccess.collectAsStateWithLifecycle()
 
     // Collect toast/snackbar notifications
     LaunchedEffect(Unit) {
@@ -312,6 +315,7 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                         composable(Routes.HUB) {
                             HubScreen(
                                 serverState = serverState,
+                                cloudflareWorkerUrl = settings.cloudflareWorkerUrl,
                                 stats = stats,
                                 links = allLinks,
                                 nowTick = nowTick,
@@ -411,6 +415,12 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                                 serverState = serverState,
                                 settings = settings,
                                 cacheSizeBytes = cacheSizeBytes,
+                                isTestingCloudflare = isTestingCloudflare,
+                                cloudflareTestStatus = cloudflareTestStatus,
+                                cloudflareTestSuccess = cloudflareTestSuccess,
+                                onSaveCloudflare = viewModel::saveCloudflareConfig,
+                                onTestCloudflare = viewModel::testCloudflareConnection,
+                                onClearCloudflare = viewModel::clearCloudflareConfig,
                                 onRefreshCache = viewModel::refreshCacheSize,
                                 onClearCache = viewModel::clearUnusedCache,
                                 onToggleServer = toggleServerWithPermission,

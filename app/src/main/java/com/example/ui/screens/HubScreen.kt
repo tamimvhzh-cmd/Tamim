@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -93,6 +94,7 @@ import com.example.ui.theme.VioletMedia
 @Composable
 fun HubScreen(
     serverState: ServerState,
+    cloudflareWorkerUrl: String = "",
     stats: HistoryStats,
     links: List<SharedLinkEntity>,
     nowTick: Long,
@@ -159,6 +161,7 @@ fun HubScreen(
             // পাবলিক ইন্টারনেট ক্লাউড লিংক হিরো কার্ড
             item {
                 CloudShareHeroCard(
+                    cloudflareWorkerUrl = cloudflareWorkerUrl,
                     onSelectAnyFile = onPickAnyFile
                 )
             }
@@ -314,8 +317,12 @@ fun HubScreen(
 
 @Composable
 private fun CloudShareHeroCard(
+    cloudflareWorkerUrl: String,
     onSelectAnyFile: () -> Unit
 ) {
+    val customHost = cloudflareWorkerUrl.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+        runCatching { Uri.parse(raw).host }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -361,19 +368,23 @@ private fun CloudShareHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PulsingLiveDot(isLive = true, size = 9.dp)
                         Text(
-                            text = "পাবলিক ইন্টারনেট লিংক চালু",
+                            text = if (customHost != null) "আপনার নিজস্ব সার্ভার চালু" else "পাবলিক ইন্টারনেট লিংক চালু",
                             style = MaterialTheme.typography.labelLarge,
-                            color = EmeraldLive
+                            color = EmeraldLive,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     Row(
                         modifier = Modifier
+                            .widthIn(max = 165.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(CyanContainer)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -387,9 +398,11 @@ private fun CloudShareHeroCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "সব নেটওয়ার্কে চলে",
+                            text = customHost ?: "সব নেটওয়ার্কে চলে",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ElectricCyan
+                            color = ElectricCyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

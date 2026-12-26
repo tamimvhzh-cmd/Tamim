@@ -21,29 +21,40 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,9 +63,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.ExpiryPreset
 import com.example.data.LinkMode
@@ -66,6 +81,7 @@ import com.example.ui.components.PulsingLiveDot
 import com.example.ui.components.TamimBrandAvatar
 import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.ElectricCyan
+import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldLive
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.IndigoPulse
@@ -73,6 +89,7 @@ import com.example.ui.theme.InkOnCyan
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.ObsidianBase
 import com.example.ui.theme.RoseAlert
+import com.example.ui.theme.SurfaceLayer1
 import com.example.ui.theme.SurfaceLayer2
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
@@ -83,6 +100,12 @@ fun SettingsScreen(
     serverState: ServerState,
     settings: ServerSettings,
     cacheSizeBytes: Long,
+    isTestingCloudflare: Boolean,
+    cloudflareTestStatus: String?,
+    cloudflareTestSuccess: Boolean?,
+    onSaveCloudflare: (workerUrl: String, secret: String) -> Unit,
+    onTestCloudflare: (workerUrl: String, secret: String) -> Unit,
+    onClearCloudflare: () -> Unit,
     onRefreshCache: () -> Unit,
     onClearCache: () -> Unit,
     onToggleServer: () -> Unit,
@@ -95,6 +118,14 @@ fun SettingsScreen(
     onExportCsv: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var cfUrlInput by remember(settings.cloudflareWorkerUrl) {
+        mutableStateOf(settings.cloudflareWorkerUrl)
+    }
+    var cfSecretInput by remember(settings.cloudflareUploadSecret) {
+        mutableStateOf(settings.cloudflareUploadSecret)
+    }
+    var showCfSecret by remember { mutableStateOf(false) }
+
     var portInput by remember(settings.preferredPort) {
         mutableStateOf(settings.preferredPort.toString())
     }
@@ -125,10 +156,244 @@ fun SettingsScreen(
                         color = TextPrimary
                     )
                     Text(
-                        text = "ডিফল্ট লিংক ধরন, মেয়াদ, ক্যাশ ও হিস্ট্রি এক্সপোর্ট নিয়ন্ত্রণ করুন।",
+                        text = "ডিফল্ট লিংক ধরন, নিজস্ব Cloudflare সার্ভার, মেয়াদ ও হিস্ট্রি এক্সপোর্ট নিয়ন্ত্রণ করুন।",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
+                }
+            }
+
+            // নিজস্ব Cloudflare সার্ভার কার্ড
+            item {
+                val isConfigured = settings.cloudflareWorkerUrl.isNotBlank()
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = SurfaceLayer1,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            if (isConfigured) {
+                                listOf(EmeraldLive.copy(alpha = 0.7f), ElectricCyan.copy(alpha = 0.45f), HairlineBorder)
+                            } else {
+                                listOf(ElectricCyan.copy(alpha = 0.55f), IndigoPulse.copy(alpha = 0.35f), HairlineBorder)
+                            }
+                        )
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudDone,
+                                    contentDescription = null,
+                                    tint = if (isConfigured) EmeraldLive else ElectricCyan
+                                )
+                                Text(
+                                    text = "নিজস্ব Cloudflare সার্ভার",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = TextPrimary
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (isConfigured) EmeraldContainer else SurfaceLayer2)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                PulsingLiveDot(isLive = isConfigured, size = 7.dp)
+                                Text(
+                                    text = if (isConfigured) "সংযুক্ত" else "সেট হয়নি",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isConfigured) EmeraldLive else TextSecondary
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "আপনার নিজের নাম ও ডার্ক-সায়ান ডিজাইনে ডাউনলোড লিংক হোস্ট করতে Cloudflare Worker URL দিন। ফ্রি প্ল্যানে সর্বোচ্চ ১০০ MB পর্যন্ত ফাইল আপলোড করা যায়।",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+
+                        OutlinedTextField(
+                            value = cfUrlInput,
+                            onValueChange = { cfUrlInput = it },
+                            label = { Text("Worker URL") },
+                            placeholder = { Text("https://tamim-downloader.yourname.workers.dev") },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Link, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ElectricCyan,
+                                unfocusedBorderColor = HairlineBorder,
+                                focusedContainerColor = SurfaceLayer2,
+                                unfocusedContainerColor = SurfaceLayer2,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary,
+                                focusedLabelColor = ElectricCyan,
+                                unfocusedLabelColor = TextSecondary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_cf_url_input")
+                        )
+
+                        OutlinedTextField(
+                            value = cfSecretInput,
+                            onValueChange = { cfSecretInput = it },
+                            label = { Text("Upload Secret Key (ঐচ্ছিক)") },
+                            placeholder = { Text("Worker এ UPLOAD_SECRET সেট করলে দিন") },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Key, contentDescription = null, tint = IndigoPulse, modifier = Modifier.size(18.dp))
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { showCfSecret = !showCfSecret }) {
+                                    Icon(
+                                        imageVector = if (showCfSecret) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (showCfSecret) "লুকান" else "দেখুন",
+                                        tint = TextSecondary
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                            visualTransformation = if (showCfSecret) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ElectricCyan,
+                                unfocusedBorderColor = HairlineBorder,
+                                focusedContainerColor = SurfaceLayer2,
+                                unfocusedContainerColor = SurfaceLayer2,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary,
+                                focusedLabelColor = ElectricCyan,
+                                unfocusedLabelColor = TextSecondary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_cf_secret_input")
+                        )
+
+                        if (!cloudflareTestStatus.isNullOrBlank()) {
+                            val tint = when (cloudflareTestSuccess) {
+                                true -> EmeraldLive
+                                false -> RoseAlert
+                                null -> ElectricCyan
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(SurfaceLayer2)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (isTestingCloudflare) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = ElectricCyan
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (cloudflareTestSuccess == false) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = tint,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = cloudflareTestStatus,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tint
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = { onSaveCloudflare(cfUrlInput, cfSecretInput) },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ElectricCyan,
+                                    contentColor = InkOnCyan
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("settings_cf_save_button")
+                            ) {
+                                Text("সেভ করুন", style = MaterialTheme.typography.labelLarge)
+                            }
+                            OutlinedButton(
+                                onClick = { onTestCloudflare(cfUrlInput, cfSecretInput) },
+                                enabled = !isTestingCloudflare && cfUrlInput.isNotBlank(),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.55f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("settings_cf_test_button")
+                            ) {
+                                if (isTestingCloudflare) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = ElectricCyan
+                                    )
+                                } else {
+                                    Text("কানেকশন টেস্ট", color = ElectricCyan)
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "সেটআপ গাইড: cloudflare-worker/SETUP_BN.md",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                color = TextMuted,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isConfigured) {
+                                TextButton(
+                                    onClick = {
+                                        cfUrlInput = ""
+                                        cfSecretInput = ""
+                                        onClearCloudflare()
+                                    },
+                                    modifier = Modifier.testTag("settings_cf_reset_button")
+                                ) {
+                                    Text("রিসেট", color = RoseAlert)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

@@ -20,7 +20,9 @@ data class ServerSettings(
     val autoStartServer: Boolean = false,
     val compactHistory: Boolean = false,
     val defaultSort: SortOption = SortOption.NEWEST,
-    val includeSystemApps: Boolean = false
+    val includeSystemApps: Boolean = false,
+    val cloudflareWorkerUrl: String = "",
+    val cloudflareUploadSecret: String = ""
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -32,6 +34,8 @@ class SettingsDataStore(private val context: Context) {
         val COMPACT_HISTORY = booleanPreferencesKey("compact_history")
         val DEFAULT_SORT = stringPreferencesKey("default_sort")
         val INCLUDE_SYSTEM_APPS = booleanPreferencesKey("include_system_apps")
+        val CLOUDFLARE_WORKER_URL = stringPreferencesKey("cloudflare_worker_url")
+        val CLOUDFLARE_UPLOAD_SECRET = stringPreferencesKey("cloudflare_upload_secret")
     }
 
     val settings: Flow<ServerSettings> = context.tamimDataStore.data.map { prefs ->
@@ -48,7 +52,9 @@ class SettingsDataStore(private val context: Context) {
             defaultSort = prefs[Keys.DEFAULT_SORT]?.let {
                 runCatching { SortOption.valueOf(it) }.getOrNull()
             } ?: SortOption.NEWEST,
-            includeSystemApps = prefs[Keys.INCLUDE_SYSTEM_APPS] ?: false
+            includeSystemApps = prefs[Keys.INCLUDE_SYSTEM_APPS] ?: false,
+            cloudflareWorkerUrl = prefs[Keys.CLOUDFLARE_WORKER_URL].orEmpty(),
+            cloudflareUploadSecret = prefs[Keys.CLOUDFLARE_UPLOAD_SECRET].orEmpty()
         )
     }
 
@@ -78,5 +84,31 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setIncludeSystemApps(include: Boolean) {
         context.tamimDataStore.edit { it[Keys.INCLUDE_SYSTEM_APPS] = include }
+    }
+
+    suspend fun setCloudflareConfig(workerUrl: String, secret: String) {
+        val normalizedUrl = normalizeCloudflareUrl(workerUrl)
+        val trimmedSecret = secret.trim()
+        context.tamimDataStore.edit {
+            it[Keys.CLOUDFLARE_WORKER_URL] = normalizedUrl
+            it[Keys.CLOUDFLARE_UPLOAD_SECRET] = trimmedSecret
+        }
+    }
+
+    suspend fun clearCloudflareConfig() {
+        context.tamimDataStore.edit {
+            it.remove(Keys.CLOUDFLARE_WORKER_URL)
+            it.remove(Keys.CLOUDFLARE_UPLOAD_SECRET)
+        }
+    }
+}
+
+fun normalizeCloudflareUrl(raw: String): String {
+    val trimmed = raw.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return ""
+    return if (trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true)) {
+        trimmed
+    } else {
+        "https://$trimmed"
     }
 }

@@ -1,0 +1,10 @@
+name = "tamim-downloader"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[r2_buckets]]
+binding = "FILES_BUCKET"
+bucket_name = "tamim-downloader"
+
+[vars]
+BRAND_NAME = "Tamim Downloader"

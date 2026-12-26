@@ -189,6 +189,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _cacheSizeBytes = MutableStateFlow(0L)
     val cacheSizeBytes: StateFlow<Long> = _cacheSizeBytes.asStateFlow()
 
+    private val _isTestingCloudflare = MutableStateFlow(false)
+    val isTestingCloudflare: StateFlow<Boolean> = _isTestingCloudflare.asStateFlow()
+
+    private val _cloudflareTestStatus = MutableStateFlow<String?>(null)
+    val cloudflareTestStatus: StateFlow<String?> = _cloudflareTestStatus.asStateFlow()
+
+    private val _cloudflareTestSuccess = MutableStateFlow<Boolean?>(null)
+    val cloudflareTestSuccess: StateFlow<Boolean?> = _cloudflareTestSuccess.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
@@ -336,10 +345,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val created = ArrayList<SharedLinkEntity>()
 
             if (linkMode == LinkMode.PUBLIC_CLOUD) {
+                val currentSettings = settingsStore.settings.first()
+                val hasCustomCf = currentSettings.cloudflareWorkerUrl.isNotBlank()
+
                 for ((idx, item) in items.withIndex()) {
+                    val title = if (items.size == 1 && !customTitle.isNullOrBlank()) {
+                        customTitle.trim()
+                    } else {
+                        item.displayName
+                    }
+
                     _uploadProgress.value = CloudUploadProgress(
                         fileName = item.originalFileName,
-                        providerLabel = "সার্ভারের সাথে সংযোগ হচ্ছে...",
+                        providerLabel = if (hasCustomCf) {
+                            "আপনার Cloudflare সার্ভারের সাথে সংযোগ হচ্ছে..."
+                        } else {
+                            "সার্ভারের সাথে সংযোগ হচ্ছে..."
+                        },
                         bytesUploaded = 0L,
                         totalBytes = item.sizeBytes,
                         itemIndex = idx + 1,
@@ -350,9 +372,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         localFilePath = item.localFilePath,
                         sourceUri = item.sourceUri,
                         fileName = item.originalFileName,
+                        displayTitle = title,
                         mimeType = item.mimeType,
                         category = item.category,
                         expiryPreset = expiryPreset,
+                        maxDownloads = maxDownloads,
+                        cloudflareWorkerUrl = currentSettings.cloudflareWorkerUrl,
+                        cloudflareUploadSecret = currentSettings.cloudflareUploadSecret,
                         itemIndex = idx + 1,
                         totalItems = items.size,
                         onProgress = { progress ->
@@ -371,11 +397,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
 
                     val uploaded = result.getOrThrow()
-                    val title = if (items.size == 1 && !customTitle.isNullOrBlank()) {
-                        customTitle.trim()
-                    } else {
-                        item.displayName
-                    }
 
                     val now = System.currentTimeMillis()
                     val expiresAt = uploaded.effectiveExpiryMillis?.let { now + it }
@@ -633,6 +654,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateCompactHistory(compact: Boolean) {
         viewModelScope.launch { settingsStore.setCompactHistory(compact) }
+    }
+
+    fun saveCloudflareConfig(workerUrl: String, secret: String) {
+        viewModelScope.launch {
+            settingsStore.setCloudflareConfig(workerUrl, secret)
+            val saved = settingsStore.settings.first().cloudflareWorkerUrl
+            if (saved.isBlank()) {
+                _cloudflareTestStatus.value = "ডিফল্ট পাবলিক সার্ভার চালু আছে।"
+                _cloudflareTestSuccess.value = null
+                _messages.emit("Cloudflare URL সরানো হয়েছে")
+            } else {
+                _cloudflareTestStatus.value = "সেভ হয়েছে। এখন \"কানেকশন টেস্ট\" চাপুন।"
+                _cloudflareTestSuccess.value = null
+                _messages.emit("Cloudflare সার্ভার সেটিংস সেভ হয়েছে!")
+            }
+        }
+    }
+
+    fun clearCloudflareConfig() {
+        viewModelScope.launch {
+            settingsStore.clearCloudflareConfig()
+            _cloudflareTestStatus.value = null
+            _cloudflareTestSuccess.value = null
+            _messages.emit("কাস্টম Cloudflare সার্ভার রিসেট হয়েছে")
+        }
+    }
+
+    fun testCloudflareConnection(workerUrl: String, secret: String) {
+        if (_isTestingCloudflare.value) return
+        viewModelScope.launch {
+            _isTestingCloudflare.value = true
+            _cloudflareTestStatus.value = "সার্ভারের সাথে সংযোগ যাচাই হচ্ছে..."
+            _cloudflareTestSuccess.value = null
+            val res = cloudUploader.testCloudflareConnection(workerUrl, secret)
+            _isTestingCloudflare.value = false
+            res.onSuccess { msg ->
+                _cloudflareTestStatus.value = msg
+                _cloudflareTestSuccess.value = true
+                _messages.emit(msg)
+            }.onFailure { err ->
+                val msg = err.localizedMessage ?: "সার্ভারের সাথে সংযোগ করা যায়নি।"
+                _cloudflareTestStatus.value = msg
+                _cloudflareTestSuccess.value = false
+                _messages.emit(msg)
+            }
+        }
     }
 
     fun refreshCacheSize() {
