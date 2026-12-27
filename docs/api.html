@@ -22,85 +22,213 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       overflow-x: hidden;
     }
     .card {
       width: 100%;
-      max-width: 440px;
+      max-width: 420px;
       background: linear-gradient(165deg, rgba(12, 18, 32, 0.96) 0%, rgba(6, 10, 18, 0.98) 100%);
       backdrop-filter: blur(22px);
       border: 1px solid rgba(0, 168, 198, 0.28);
-      border-radius: 28px;
-      padding: 26px;
+      border-radius: 26px;
+      padding: 20px;
       box-shadow:
         0 32px 90px rgba(0, 0, 0, 0.85),
         0 0 60px rgba(0, 168, 198, 0.08),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     .brand-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid #192338;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #192338;
     }
-    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .brand-text {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
     .avatar-ring {
-      padding: 2px; border-radius: 50%;
+      padding: 2px;
+      border-radius: 50%;
       background: linear-gradient(135deg, #00A8C6, #4F46E5);
-      box-shadow: 0 0 22px rgba(0, 168, 198, 0.35);
+      box-shadow: 0 0 20px rgba(0, 168, 198, 0.35);
       flex-shrink: 0;
     }
     .avatar {
-      width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: block;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
       border: 2px solid #020408;
     }
     .brand-name {
-      font-family: "Space Grotesk", sans-serif; font-size: 15.5px; font-weight: 700;
-      color: #E8EEF7; white-space: nowrap;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #E8EEF7;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .brand-sub { font-size: 11.5px; color: #38C6DE; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 12px #10B981; }
+    .brand-sub {
+      font-size: 11px;
+      color: #38C6DE;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 10px #10B981;
+      flex-shrink: 0;
+    }
     .badge-chip {
-      font-size: 11px; font-weight: 600; color: #38C6DE; background: #052029;
-      border: 1px solid rgba(0, 168, 198, 0.32); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #38C6DE;
+      background: #052029;
+      border: 1px solid rgba(0, 168, 198, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
     .preview-box {
-      width: 100%; border-radius: 20px; overflow: hidden; margin-bottom: 18px;
-      background: #04070E; border: 1px solid #192338; max-height: 270px;
-      display: none; align-items: center; justify-content: center;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      background: #04070E;
+      border: 1px solid #192338;
+      max-height: 260px;
+      display: none;
+      align-items: center;
+      justify-content: center;
     }
     .preview-box.visible { display: flex; }
-    .preview-box img, .preview-box video { width: 100%; max-height: 270px; object-fit: cover; display: block; }
-    h1 { font-size: 21px; line-height: 1.32; color: #F1F5F9; margin-bottom: 6px; word-break: break-word; font-weight: 700; }
-    .filename {
-      font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #8896AE;
-      background: #0E1525; border: 1px solid #192338; border-radius: 10px;
-      padding: 8px 11px; margin-bottom: 16px; word-break: break-all;
+    .preview-box img, .preview-box video {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      display: block;
     }
-    .sub { color: #8896AE; font-size: 14px; line-height: 1.65; margin-bottom: 18px; }
+    h1 {
+      font-size: 19px;
+      line-height: 1.3;
+      color: #F1F5F9;
+      margin-bottom: 6px;
+      word-break: break-word;
+      font-weight: 700;
+    }
+    .filename {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: #8896AE;
+      background: #0E1525;
+      border: 1px solid #192338;
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+    .meta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .meta-box {
+      background: #0E1525;
+      border: 1px solid #192338;
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+    .meta-label { font-size: 10.5px; color: #526078; font-weight: 600; }
+    .meta-value { font-size: 13px; color: #E8EEF7; font-weight: 700; margin-top: 2px; }
+    .meta-value.aqua { color: #38C6DE; }
+    .sub {
+      color: #8896AE;
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
     input {
-      width: 100%; background: #0E1525; color: #E8EEF7; border: 1px solid #192338;
-      border-radius: 14px; padding: 13px 14px; font-family: inherit; font-size: 14px;
-      margin-bottom: 12px; outline: none;
+      width: 100%;
+      background: #0E1525;
+      color: #E8EEF7;
+      border: 1px solid #192338;
+      border-radius: 14px;
+      padding: 12px 13px;
+      font-family: inherit;
+      font-size: 13.5px;
+      margin-bottom: 12px;
+      outline: none;
     }
     input:focus { border-color: #00A8C6; }
     .btn {
-      display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%;
-      text-decoration: none; border: none; cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
       background: linear-gradient(135deg, #00A8C6 0%, #0284C7 55%, #4F46E5 100%);
-      color: #FFFFFF; font-family: inherit; font-weight: 700; font-size: 15.5px;
-      padding: 15px 20px; border-radius: 16px;
-      box-shadow: 0 14px 36px rgba(0, 168, 198, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 18px;
+      border-radius: 15px;
+      box-shadow: 0 12px 32px rgba(0, 168, 198, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .btn:active { transform: scale(0.98); filter: brightness(0.94); }
+    .status-ok {
+      display: none;
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #34D399;
+    }
+    .status-ok.visible { display: block; }
     .error {
-      display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 12px;
-      background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(225, 29, 72, 0.4);
-      color: #FDA4AF; font-size: 13px;
+      display: none;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(225, 29, 72, 0.14);
+      border: 1px solid rgba(225, 29, 72, 0.4);
+      color: #FDA4AF;
+      font-size: 12.5px;
     }
     .error.visible { display: block; }
     .footer {
-      margin-top: 20px; padding-top: 14px; border-top: 1px solid #131B2C;
-      text-align: center; font-size: 11.5px; color: #526078;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid #131B2C;
+      text-align: center;
+      font-size: 11px;
+      color: #526078;
     }
     .hidden { display: none !important; }
   </style>
@@ -112,32 +240,43 @@
         <div class="avatar-ring">
           <img class="avatar" src="./avatar.png" alt="Tamim Downloader" />
         </div>
-        <div>
+        <div class="brand-text">
           <div class="brand-name">Tamim Downloader</div>
-          <div class="brand-sub"><span class="live-dot"></span> অফিসিয়াল ডাউনলোড</div>
+          <div class="brand-sub"><span class="live-dot"></span> অফিসিয়াল</div>
         </div>
       </div>
       <div id="catChip" class="badge-chip">ডাউনলোড</div>
     </div>
 
-    <!-- ডাউনলোড স্ক্রিন মোড (?url=... থাকলে শুধু এটাই দেখাবে) -->
+    <!-- ডাউনলোড স্ক্রিন মোড (ফাইল পেলে শুধু এটাই দেখাবে) -->
     <div id="downloadView" class="hidden">
       <div id="previewBox" class="preview-box"></div>
       <h1 id="fileTitle">ফাইল ডাউনলোড</h1>
       <div id="fileNameBox" class="filename"></div>
+      <div class="meta-row">
+        <div class="meta-box">
+          <div class="meta-label">ধরন</div>
+          <div id="metaType" class="meta-value aqua">ফাইল</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">সাইজ</div>
+          <div id="metaSize" class="meta-value">প্রস্তুত</div>
+        </div>
+      </div>
       <a id="downloadBtn" class="btn" href="#" rel="noopener noreferrer">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>ডাউনলোড করুন</span>
+        <span id="downloadBtnText">ডাউনলোড করুন</span>
       </a>
+      <div id="statusOk" class="status-ok">ডাউনলোড শুরু হয়েছে!</div>
     </div>
 
-    <!-- শুধু API লিংক খুললে পরিষ্কার একটাই ইনপুট -->
+    <!-- যখন অন্য অ্যাপ থেকে ফাইল URL/ডেটা পাঠানো হয়নি -->
     <div id="gatewayView">
       <h1>ডাইরেক্ট ডাউনলোড</h1>
-      <p class="sub">ছবি, ভিডিও, APK বা যেকোনো ফাইলের <strong>https://</strong> লিংক দিন—সরাসরি ডাউনলোড বাটন চলে আসবে।</p>
+      <p class="sub">ফাইলটি এখনো পাঠানো হয়নি। সরাসরি ছবি, ভিডিও, APK বা ফাইলের <strong>https://</strong> লিংক দিয়ে ডাউনলোড করুন।</p>
       <input id="urlInput" type="url" placeholder="https://example.com/file.apk" />
       <div id="errBox" class="error"></div>
-      <button id="goBtn" class="btn" type="button">ডাউনলোড পেজ খুলুন</button>
+      <button id="goBtn" class="btn" type="button">ডাউনলোড বাটন আনুন</button>
     </div>
 
     <div class="footer">Tamim Downloader · নিরাপদ ডাইরেক্ট ডাউনলোড</div>
@@ -145,6 +284,24 @@
 
   <script>
     (function () {
+      var downloadView = document.getElementById("downloadView");
+      var gatewayView = document.getElementById("gatewayView");
+      var catChip = document.getElementById("catChip");
+      var previewBox = document.getElementById("previewBox");
+      var fileTitle = document.getElementById("fileTitle");
+      var fileNameBox = document.getElementById("fileNameBox");
+      var metaType = document.getElementById("metaType");
+      var metaSize = document.getElementById("metaSize");
+      var downloadBtn = document.getElementById("downloadBtn");
+      var downloadBtnText = document.getElementById("downloadBtnText");
+      var statusOk = document.getElementById("statusOk");
+      var urlInput = document.getElementById("urlInput");
+      var errBox = document.getElementById("errBox");
+      var goBtn = document.getElementById("goBtn");
+
+      var activeBlobUrl = null;
+      var activePayload = null;
+
       function isBlockedHost(host) {
         var h = String(host || "").toLowerCase();
         if (!h || h.indexOf(".") === -1) return true;
@@ -177,85 +334,258 @@
         }
       }
 
-      function detectType(name) {
+      function isSafeDataUrl(raw) {
+        var s = String(raw || "").trim();
+        return /^data:(image|video|audio|application)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(s);
+      }
+
+      function dataUrlToBlob(dataUrl) {
+        var parts = dataUrl.split(",");
+        var meta = parts[0] || "";
+        var mimeMatch = meta.match(/^data:([^;]+);base64$/i);
+        var mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
+        var binary = atob(parts[1] || "");
+        var len = binary.length;
+        var bytes = new Uint8Array(len);
+        for (var i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+        return new Blob([bytes], { type: mime });
+      }
+
+      function decodeBase64Url(str) {
+        var b64 = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        var binary = atob(b64);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      function formatBytes(bytes) {
+        var n = Number(bytes) || 0;
+        if (n <= 0) return "প্রস্তুত";
+        var units = ["B", "KB", "MB", "GB"];
+        var idx = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1);
+        return idx === 0 ? n + " B" : (n / Math.pow(1024, idx)).toFixed(1) + " " + units[idx];
+      }
+
+      function detectType(name, mime) {
         var n = String(name || "").toLowerCase();
-        if (n.endsWith(".apk") || n.endsWith(".xapk")) return { label: "APK", kind: "apk" };
-        if (/\.(jpg|jpeg|png|webp|gif|bmp)$/.test(n)) return { label: "ছবি", kind: "image" };
-        if (/\.(mp4|mkv|webm|mov|3gp)$/.test(n)) return { label: "ভিডিও", kind: "video" };
-        if (/\.(pdf|doc|docx|txt|csv|json)$/.test(n)) return { label: "ফাইল", kind: "doc" };
-        if (/\.(zip|rar|7z)$/.test(n)) return { label: "ZIP", kind: "zip" };
+        var m = String(mime || "").toLowerCase();
+        if (n.endsWith(".apk") || n.endsWith(".xapk") || m === "application/vnd.android.package-archive") {
+          return { label: "APK", kind: "apk" };
+        }
+        if (m.indexOf("image/") === 0 || /\.(jpg|jpeg|png|webp|gif|bmp)$/.test(n)) {
+          return { label: "ছবি", kind: "image" };
+        }
+        if (m.indexOf("video/") === 0 || /\.(mp4|mkv|webm|mov|3gp)$/.test(n)) {
+          return { label: "ভিডিও", kind: "video" };
+        }
+        if (m.indexOf("audio/") === 0 || /\.(mp3|m4a|wav|ogg)$/.test(n)) {
+          return { label: "অডিও", kind: "audio" };
+        }
+        if (/\.(zip|rar|7z)$/.test(n) || m.indexOf("zip") !== -1) {
+          return { label: "ZIP", kind: "zip" };
+        }
         return { label: "ফাইল", kind: "file" };
       }
 
-      var params = new URLSearchParams(window.location.search);
-      var apiKey = (params.get("k") || "").trim();
-      var targetRaw = params.get("url") || "";
-      var customName = (params.get("name") || "").trim();
+      function clearPreview() {
+        previewBox.innerHTML = "";
+        previewBox.classList.remove("visible");
+      }
 
-      var downloadView = document.getElementById("downloadView");
-      var gatewayView = document.getElementById("gatewayView");
-      var catChip = document.getElementById("catChip");
-      var previewBox = document.getElementById("previewBox");
-      var fileTitle = document.getElementById("fileTitle");
-      var fileNameBox = document.getElementById("fileNameBox");
-      var downloadBtn = document.getElementById("downloadBtn");
-      var urlInput = document.getElementById("urlInput");
-      var errBox = document.getElementById("errBox");
-      var goBtn = document.getElementById("goBtn");
+      function renderFile(opts) {
+        if (!opts) return false;
+        var rawUrl = String(opts.dataUrl || opts.url || "").trim();
+        var hrefToUse = "";
+        var mime = String(opts.mime || "").trim();
+        var sizeBytes = Number(opts.size) || 0;
+        var isData = false;
 
-      function showDownload(parsed, titleOverride) {
-        var lastSeg = decodeURIComponent((parsed.pathname || "").split("/").pop() || "").trim() || "download_file";
-        var display = titleOverride || lastSeg;
-        var info = detectType(lastSeg);
+        if (activeBlobUrl) {
+          try { URL.revokeObjectURL(activeBlobUrl); } catch (e) {}
+          activeBlobUrl = null;
+        }
+
+        if (isSafeDataUrl(rawUrl)) {
+          var blob = dataUrlToBlob(rawUrl);
+          if (!mime) mime = blob.type;
+          if (!sizeBytes) sizeBytes = blob.size;
+          activeBlobUrl = URL.createObjectURL(blob);
+          hrefToUse = activeBlobUrl;
+          isData = true;
+        } else {
+          var parsed = validateHttps(rawUrl);
+          if (!parsed) return false;
+          hrefToUse = parsed.href;
+        }
+
+        var fallbackName = isData ? "tamim_file" : (decodeURIComponent((new URL(hrefToUse).pathname || "").split("/").pop() || "").trim() || "download_file");
+        var fileName = String(opts.fileName || opts.name || fallbackName).replace(/[\\/:*?"<>|\r\n]+/g, "_");
+        if (isData && fileName.indexOf(".") === -1) {
+          if (mime.indexOf("image/jpeg") === 0) fileName += ".jpg";
+          else if (mime.indexOf("image/png") === 0) fileName += ".png";
+          else if (mime.indexOf("video/mp4") === 0) fileName += ".mp4";
+          else if (mime === "application/vnd.android.package-archive") fileName += ".apk";
+        }
+        var display = String(opts.title || opts.name || fileName);
+        var info = detectType(fileName, mime);
+
+        activePayload = { href: hrefToUse, rawDataUrl: isData ? rawUrl : null, fileName: fileName, isData: isData };
 
         document.title = display + " · Tamim Downloader";
         catChip.textContent = info.label;
         fileTitle.textContent = display;
-        fileNameBox.textContent = lastSeg;
+        fileNameBox.textContent = fileName;
+        metaType.textContent = info.label;
+        metaSize.textContent = formatBytes(sizeBytes);
+        downloadBtnText.textContent = sizeBytes > 0 ? "ডাউনলোড করুন (" + formatBytes(sizeBytes) + ")" : "ডাউনলোড করুন";
 
+        clearPreview();
         if (info.kind === "image") {
           var img = document.createElement("img");
-          img.src = parsed.href;
+          img.src = isData ? rawUrl : hrefToUse;
           img.alt = display;
           previewBox.appendChild(img);
           previewBox.classList.add("visible");
         } else if (info.kind === "video") {
           var vid = document.createElement("video");
-          vid.src = parsed.href;
+          vid.src = isData ? rawUrl : hrefToUse;
           vid.controls = true;
           vid.preload = "metadata";
           previewBox.appendChild(vid);
           previewBox.classList.add("visible");
         }
 
-        downloadBtn.href = parsed.href;
-        downloadBtn.setAttribute("download", lastSeg);
+        downloadBtn.href = hrefToUse;
+        downloadBtn.setAttribute("download", fileName);
+        if (!isData) {
+          downloadBtn.setAttribute("target", "_blank");
+        } else {
+          downloadBtn.removeAttribute("target");
+        }
+
         gatewayView.classList.add("hidden");
         downloadView.classList.remove("hidden");
+        statusOk.classList.remove("visible");
+
+        if (opts.autoDownload) {
+          setTimeout(function () { triggerDownload(); }, 450);
+        }
+        return true;
       }
 
-      if (targetRaw) {
-        var parsedTarget = validateHttps(targetRaw);
-        if (parsedTarget) {
-          showDownload(parsedTarget, customName);
-          return;
+      function triggerDownload() {
+        if (!activePayload) return;
+        statusOk.classList.add("visible");
+        try {
+          var a = document.createElement("a");
+          a.href = activePayload.href;
+          a.download = activePayload.fileName;
+          a.rel = "noopener noreferrer";
+          if (!activePayload.isData) a.target = "_blank";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        } catch (e) {}
+      }
+
+      downloadBtn.addEventListener("click", function (ev) {
+        if (!activePayload) return;
+        statusOk.classList.add("visible");
+        if (activePayload.isData) {
+          ev.preventDefault();
+          triggerDownload();
         }
-        errBox.textContent = "এই লিংকটি নিরাপদ বা সঠিক নয়।";
+      });
+
+      // Global JS Bridge so any Android WebView can inject a file directly after loading api.html?k=tm_...
+      window.TamimDownloader = {
+        setFile: function (payload) {
+          return renderFile(payload);
+        },
+        download: function (payload) {
+          if (payload && payload.url || payload && payload.dataUrl) {
+            var copy = Object.assign({}, payload, { autoDownload: true });
+            return renderFile(copy);
+          }
+          triggerDownload();
+          return true;
+        }
+      };
+
+      // Also listen for postMessage from parent apps/iframes
+      window.addEventListener("message", function (ev) {
+        var msg = ev && ev.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "TAMIM_DOWNLOAD" || msg.type === "TAMIM_FILE") {
+          renderFile(msg);
+        }
+      });
+
+      // Parse URL query or hash parameters
+      var params = new URLSearchParams(window.location.search);
+      var hashStr = window.location.hash && window.location.hash.length > 1 ? window.location.hash.slice(1) : "";
+      var hashParams = new URLSearchParams(hashStr);
+
+      var apiKey = (params.get("k") || hashParams.get("k") || "").trim();
+      var autoDl = params.get("dl") === "1" || params.get("auto") === "1" || hashParams.get("dl") === "1";
+
+      // 1) Compact #f=<base64url> payload
+      var compactToken = hashParams.get("f") || params.get("f") || "";
+      if (compactToken) {
+        try {
+          var parsedData = JSON.parse(decodeBase64Url(compactToken));
+          if (parsedData && renderFile({
+            url: parsedData.u,
+            title: parsedData.t,
+            fileName: parsedData.f,
+            mime: parsedData.m,
+            size: parsedData.s,
+            autoDownload: autoDl
+          })) return;
+        } catch (e) {}
+      }
+
+      // 2) Direct ?url= / #url= or #data= (base64 data URL)
+      var directUrl = params.get("url") || hashParams.get("url") || "";
+      var directData = (hashParams.get("data") || params.get("data") || "").replace(/ /g, "+");
+      var customName = (params.get("name") || hashParams.get("name") || "").trim();
+      var customSize = Number(params.get("size") || hashParams.get("size") || 0);
+      var customMime = (params.get("mime") || hashParams.get("mime") || "").trim();
+
+      if (directData || directUrl) {
+        if (renderFile({
+          dataUrl: directData || undefined,
+          url: directUrl || undefined,
+          name: customName,
+          size: customSize,
+          mime: customMime,
+          autoDownload: autoDl
+        })) return;
+        errBox.textContent = "এই লিংকটি সঠিক নয়। সম্পূর্ণ https:// লিংক দিন।";
         errBox.classList.add("visible");
       }
 
+      // Manual fallback button
       goBtn.addEventListener("click", function () {
         errBox.classList.remove("visible");
-        var parsed = validateHttps(urlInput.value);
-        if (!parsed) {
+        var ok = renderFile({
+          url: urlInput.value.trim(),
+          name: customName,
+          autoDownload: false
+        });
+        if (!ok) {
           errBox.textContent = "একটি সঠিক https:// ফাইলের লিংক দিন।";
           errBox.classList.add("visible");
-          return;
+        } else {
+          try {
+            var next = new URL(window.location.href);
+            if (apiKey) next.searchParams.set("k", apiKey);
+            next.searchParams.set("url", urlInput.value.trim());
+            window.history.replaceState({}, "", next.toString());
+          } catch (e) {}
         }
-        var next = new URL(window.location.href);
-        if (apiKey) next.searchParams.set("k", apiKey);
-        next.searchParams.set("url", parsed.href);
-        window.location.href = next.toString();
       });
     })();
   </script>

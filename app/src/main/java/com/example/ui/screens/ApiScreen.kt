@@ -96,6 +96,7 @@ fun ApiScreen(
     val context = LocalContext.current
     var pendingDeleteKey by remember { mutableStateOf<ApiKeyEntity?>(null) }
     var buildLinkForKey by remember { mutableStateOf<ApiKeyEntity?>(null) }
+    var integrationHelpKey by remember { mutableStateOf<ApiKeyEntity?>(null) }
 
     Box(
         modifier = modifier
@@ -346,18 +347,18 @@ fun ApiScreen(
                                 }
 
                                 OutlinedButton(
-                                    onClick = { buildLinkForKey = key },
+                                    onClick = { integrationHelpKey = key },
                                     enabled = key.isEnabled,
                                     shape = RoundedCornerShape(12.dp),
                                     border = BorderStroke(1.dp, HairlineBorder),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
-                                        .testTag("api_key_wrap_${key.id}")
+                                        .testTag("api_key_guide_${key.id}")
                                 ) {
                                     Icon(Icons.Rounded.Link, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("ফাইল লিংক", color = TextPrimary, maxLines = 1)
+                                    Text("অ্যাপে বসান", color = TextPrimary, maxLines = 1)
                                 }
 
                                 IconButton(
@@ -506,6 +507,76 @@ fun ApiScreen(
             },
             dismissButton = {
                 TextButton(onClick = { buildLinkForKey = null }) {
+                    Text("বন্ধ", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    // অন্য অ্যাপে (WebView / Chrome) ফাইল পাস করার রেডিমেড কোড কপি ডায়ালগ
+    integrationHelpKey?.let { key ->
+        val apiUrl = TamimApiEngine.buildApiEndpointUrl(key.apiKey)
+        val guidePrompt = """
+Tamim Downloader API লিংক: $apiUrl
+
+১) অনলাইন ফাইল (HTTPS) হলে এইভাবে ওপেন করুন:
+$apiUrl&url=DIRECT_HTTPS_FILE_URL&name=FILE_NAME
+
+২) ফোনের লোকাল/এডিট করা ছবি বা ফাইল (WebView) হলে api.html লোড হওয়ার পর এই JS রান করুন:
+window.TamimDownloader.setFile({
+  dataUrl: "data:image/jpeg;base64,BASE64_DATA",
+  name: "TAMIM_AI.jpg",
+  mime: "image/jpeg",
+  size: FILE_SIZE_BYTES
+});
+        """.trimIndent()
+
+        AlertDialog(
+            onDismissRequest = { integrationHelpKey = null },
+            containerColor = SurfaceLayer2,
+            title = { Text("অন্য অ্যাপে বসানোর নিয়ম", color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "শুধু API লিংক দিলে পেজ জানে না কোন ফাইল ডাউনলোড করবে। নিচের নিয়ম/কোডটি আপনার অন্য অ্যাপে বসান—ডাউনলোড বাটন সাথে সাথে কাজ করবে।",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = ObsidianBase,
+                        border = BorderStroke(1.dp, HairlineBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = guidePrompt,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            color = CyanBright,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            integrationHelpKey = null
+                            buildLinkForKey = key
+                        }
+                    ) {
+                        Text("সরাসরি ফাইল লিংক র‍্যাপ করুন", color = EmeraldSoft)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onCopyRawText("Tamim API Guide", guidePrompt, "অ্যাপে বসানোর কোড কপি হয়েছে!")
+                        integrationHelpKey = null
+                    }
+                ) {
+                    Text("কোড কপি", color = ElectricCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { integrationHelpKey = null }) {
                     Text("বন্ধ", color = TextSecondary)
                 }
             }
