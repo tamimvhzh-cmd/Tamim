@@ -149,9 +149,21 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
     val qrModalLink by viewModel.qrModalLink.collectAsStateWithLifecycle()
     val detailLinkId by viewModel.detailLinkId.collectAsStateWithLifecycle()
     val cacheSizeBytes by viewModel.cacheSizeBytes.collectAsStateWithLifecycle()
-    val apiConvertError by viewModel.apiConvertError.collectAsStateWithLifecycle()
-    val isConvertingApi by viewModel.isConvertingApi.collectAsStateWithLifecycle()
-    val globalCounts by viewModel.globalCounts.collectAsStateWithLifecycle()
+    val apiKeys by viewModel.apiKeys.collectAsStateWithLifecycle()
+
+    val visibleDestinations = remember(settings.isAdminLoggedIn) {
+        if (settings.isAdminLoggedIn) destinations
+        else destinations.filterNot { it.route == Routes.API }
+    }
+
+    LaunchedEffect(settings.isAdminLoggedIn, currentRoute) {
+        if (!settings.isAdminLoggedIn && currentRoute == Routes.API) {
+            navController.navigate(Routes.HUB) {
+                popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
 
     // Collect toast/snackbar notifications
     LaunchedEffect(Unit) {
@@ -251,7 +263,7 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                         containerColor = SurfaceLayer1,
                         windowInsets = WindowInsets.navigationBars
                     ) {
-                        destinations.forEach { dest ->
+                        visibleDestinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationBarItem(
                                 selected = selected,
@@ -287,7 +299,7 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                         containerColor = SurfaceLayer1,
                         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
-                        destinations.forEach { dest ->
+                        visibleDestinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationRailItem(
                                 selected = selected,
@@ -386,21 +398,15 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
 
                         composable(Routes.API) {
                             ApiScreen(
-                                allLinks = allLinks,
-                                globalCounts = globalCounts,
-                                counterWorkspace = settings.counterApiWorkspace,
-                                isConverting = isConvertingApi,
-                                convertError = apiConvertError,
-                                onClearError = viewModel::clearApiConvertError,
-                                onConvertLink = viewModel::convertDirectLinkToApi,
-                                onPickFileForPermanentApi = { anyFilePickerLauncher.launch(arrayOf("*/*")) },
+                                apiKeys = apiKeys,
+                                onGenerateApiKey = viewModel::generateNewApiKey,
+                                onToggleApiKey = viewModel::toggleApiKeyEnabled,
+                                onDeleteApiKey = viewModel::deleteApiKey,
                                 onCopyRawText = viewModel::copyRawText,
-                                onCopySnippet = viewModel::copySnippet,
-                                onOpenDetail = { viewModel.openDetail(it.id) },
-                                onOpenInBrowser = { viewModel.openLinkInBrowser(context, it) },
-                                onRefreshGlobalCount = viewModel::refreshGlobalCount,
-                                directUrlProvider = viewModel::directUrlFor,
-                                autoDownloadUrlProvider = viewModel::autoDownloadUrlFor
+                                onLogoutAdmin = {
+                                    viewModel.logoutAdmin()
+                                    navigateTo(Routes.HUB)
+                                }
                             )
                         }
 
@@ -447,7 +453,12 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                                 onUpdateCompactHistory = viewModel::updateCompactHistory,
                                 onExportJson = { viewModel.exportHistory(context, asCsv = false) },
                                 onExportCsv = { viewModel.exportHistory(context, asCsv = true) },
-                                onSaveCounterApiConfig = viewModel::updateCounterApiConfig
+                                onAdminLogin = viewModel::loginAdmin,
+                                onAdminLogout = {
+                                    viewModel.logoutAdmin()
+                                    navigateTo(Routes.HUB)
+                                },
+                                onOpenAdminApiPanel = { navigateTo(Routes.API) }
                             )
                         }
                     }
@@ -476,7 +487,6 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
             links = readyLinks,
             urlProvider = viewModel::currentUrlFor,
             directUrlProvider = viewModel::directUrlFor,
-            autoDownloadUrlProvider = viewModel::autoDownloadUrlFor,
             onCopySnippet = viewModel::copySnippet,
             onDismiss = viewModel::dismissReadySheet,
             onCopy = viewModel::copyLink,
@@ -508,14 +518,10 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                 events = linkEvents,
                 url = viewModel.currentUrlFor(activeLink),
                 directUrl = viewModel.directUrlFor(activeLink),
-                autoDownloadUrl = viewModel.autoDownloadUrlFor(activeLink),
-                globalCount = globalCounts[activeLink.id],
-                hasCounterWorkspace = settings.counterApiWorkspace.isNotBlank(),
                 nowTick = nowTick,
                 onDismiss = viewModel::closeDetail,
                 onCopy = { viewModel.copyLink(activeLink) },
                 onCopySnippet = { format -> viewModel.copySnippet(activeLink, format) },
-                onRefreshGlobalCount = { viewModel.refreshGlobalCount(activeLink) },
                 onShare = { viewModel.shareLink(context, activeLink) },
                 onShowQr = { viewModel.showQrFor(activeLink) },
                 onOpenBrowser = { viewModel.openLinkInBrowser(context, activeLink) },

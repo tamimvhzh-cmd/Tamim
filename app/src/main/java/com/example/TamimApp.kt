@@ -10,6 +10,7 @@ import com.example.util.FileInspector
 
 class AppContainer(application: Application) {
     val database: AppDatabase by lazy { AppDatabase.getInstance(application) }
+    val apiKeyDao by lazy { database.apiKeyDao() }
     val repository: HistoryRepository by lazy {
         HistoryRepository(database.sharedLinkDao(), database.activityEventDao())
     }

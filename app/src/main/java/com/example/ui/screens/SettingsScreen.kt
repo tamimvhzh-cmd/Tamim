@@ -19,10 +19,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -44,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +63,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.DEFAULT_BRANDED_PAGE_URL
@@ -71,7 +80,6 @@ import com.example.ui.theme.CyanBright
 import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldContainer
-import com.example.ui.theme.EmeraldLive
 import com.example.ui.theme.EmeraldSoft
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.IndigoPulse
@@ -98,11 +106,12 @@ fun SettingsScreen(
     onUpdateCompactHistory: (Boolean) -> Unit,
     onExportJson: () -> Unit,
     onExportCsv: () -> Unit,
-    onSaveCounterApiConfig: (workspace: String, token: String) -> Unit,
+    onAdminLogin: (String) -> Boolean,
+    onAdminLogout: () -> Unit,
+    onOpenAdminApiPanel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var workspaceInput by remember(settings.counterApiWorkspace) { mutableStateOf(settings.counterApiWorkspace) }
-    var tokenInput by remember(settings.counterApiToken) { mutableStateOf(settings.counterApiToken) }
+    var showPinDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         onRefreshCache()
@@ -129,14 +138,14 @@ fun SettingsScreen(
                         color = TextPrimary
                     )
                     Text(
-                        text = "লিংকের ধরন, মেয়াদ, ক্যাশ ও হিস্ট্রি এক্সপোর্ট নিয়ন্ত্রণ করুন।",
+                        text = "লিংকের ধরন, মেয়াদ, ক্যাশ ও এডমিন API নিয়ন্ত্রণ করুন।",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
             }
 
-            // অফিসিয়াল ব্র্যান্ড লিংক কার্ড (সরাসরি কোডে যুক্ত — কোনো সেটআপ লাগে না)
+            // অফিসিয়াল ব্র্যান্ড লিংক কার্ড
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -227,6 +236,118 @@ fun SettingsScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+                }
+            }
+
+            // এডমিন বাটন ও API অ্যাক্সেস
+            item {
+                ObsidianCard(
+                    borderColor = if (settings.isAdminLoggedIn) ElectricCyan.copy(alpha = 0.45f) else HairlineBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AdminPanelSettings,
+                                    contentDescription = null,
+                                    tint = if (settings.isAdminLoggedIn) EmeraldSoft else CyanBright
+                                )
+                                Text(
+                                    text = "এডমিন প্যানেল",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = TextPrimary
+                                )
+                            }
+                            if (settings.isAdminLoggedIn) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(EmeraldContainer)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    PulsingLiveDot(isLive = true, size = 6.dp)
+                                    Text("সক্রিয়", style = MaterialTheme.typography.labelSmall, color = EmeraldSoft)
+                                }
+                            }
+                        }
+
+                        if (!settings.isAdminLoggedIn) {
+                            Text(
+                                text = "API তৈরি, বন্ধ বা ডিলিট করতে এডমিন পাসওয়ার্ড দিয়ে লগইন করুন।",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            Button(
+                                onClick = { showPinDialog = true },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ElectricCyan,
+                                    contentColor = InkOnCyan
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .testTag("settings_admin_login_button")
+                            ) {
+                                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("এডমিন লগইন", style = MaterialTheme.typography.labelLarge)
+                            }
+                        } else {
+                            Text(
+                                text = "লগইন চালু আছে। এখন নিচের API বাটন থেকে Generate API, বন্ধ বা ডিলিট করতে পারবেন।",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Button(
+                                    onClick = onOpenAdminApiPanel,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ElectricCyan,
+                                        contentColor = InkOnCyan
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("settings_open_api_button")
+                                ) {
+                                    Icon(Icons.Rounded.Api, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("API প্যানেল")
+                                }
+                                OutlinedButton(
+                                    onClick = onAdminLogout,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, RoseAlert.copy(alpha = 0.45f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("settings_admin_logout_button")
+                                ) {
+                                    Icon(Icons.Rounded.Logout, contentDescription = null, tint = RoseAlert, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("লগআউট", color = RoseAlert)
+                                }
+                            }
                         }
                     }
                 }
@@ -390,85 +511,7 @@ fun SettingsScreen(
                 }
             }
 
-            // ঐচ্ছিক গ্লোবাল কাউন্টার (CounterAPI v2)
-            item {
-                ObsidianCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Rounded.Code, contentDescription = null, tint = CyanBright)
-                            Text(
-                                text = "গ্লোবাল ডাউনলোড কাউন্টার (ঐচ্ছিক)",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary
-                            )
-                        }
-                        Text(
-                            text = "ডিফল্টভাবে অ্যাপের লোকাল কাউন্টার চালু আছে। সব ডিভাইসের মোট ডাউনলোড গুনতে চাইলে আপনার ফ্রি CounterAPI v2 ওয়ার্কস্পেস নাম দিন (কোনো কার্ড লাগে না)।",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-                        OutlinedTextField(
-                            value = workspaceInput,
-                            onValueChange = { workspaceInput = it },
-                            label = { Text("CounterAPI v2 ওয়ার্কস্পেস") },
-                            placeholder = { Text("যেমন: tamim-downloads", color = TextMuted) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ElectricCyan,
-                                unfocusedBorderColor = HairlineBorder,
-                                focusedContainerColor = SurfaceLayer2,
-                                unfocusedContainerColor = SurfaceLayer2,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_counter_workspace_input")
-                        )
-                        OutlinedTextField(
-                            value = tokenInput,
-                            onValueChange = { tokenInput = it },
-                            label = { Text("API টোকেন (প্রাইভেট হলে ঐচ্ছিক)") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ElectricCyan,
-                                unfocusedBorderColor = HairlineBorder,
-                                focusedContainerColor = SurfaceLayer2,
-                                unfocusedContainerColor = SurfaceLayer2,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_counter_token_input")
-                        )
-                        Button(
-                            onClick = { onSaveCounterApiConfig(workspaceInput, tokenInput) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = CyanContainer,
-                                contentColor = CyanBright
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("settings_counter_save_button")
-                        ) {
-                            Text("কাউন্টার সেটিংস সেভ করুন")
-                        }
-                    }
-                }
-            }
-
-            // ঐচ্ছিক অফলাইন Wi-Fi মোড (সহজ ১ বাটনে)
+            // ঐচ্ছিক অফলাইন Wi-Fi মোড
             item {
                 ObsidianCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
@@ -537,5 +580,63 @@ fun SettingsScreen(
 
             item { Spacer(Modifier.height(92.dp)) }
         }
+    }
+
+    if (showPinDialog) {
+        var pinInput by remember { mutableStateOf("") }
+        var pinError by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { showPinDialog = false },
+            containerColor = SurfaceLayer2,
+            title = { Text("এডমিন পাসওয়ার্ড দিন", color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = {
+                            pinInput = it
+                            pinError = null
+                        },
+                        label = { Text("পাসওয়ার্ড") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ElectricCyan,
+                            unfocusedBorderColor = HairlineBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_pin_input")
+                    )
+                    pinError?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = RoseAlert)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (onAdminLogin(pinInput)) {
+                            showPinDialog = false
+                            onOpenAdminApiPanel()
+                        } else {
+                            pinError = "ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।"
+                        }
+                    },
+                    modifier = Modifier.testTag("admin_pin_confirm_button")
+                ) {
+                    Text("লগইন", color = ElectricCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPinDialog = false }) {
+                    Text("বাতিল", color = TextSecondary)
+                }
+            }
+        )
     }
 }

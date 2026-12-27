@@ -1,13 +1,9 @@
 package com.example.ui.screens
 
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,25 +18,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Api
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +39,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,31 +58,25 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.api.API_CONVERTER_PAGE_URL
-import com.example.api.SnippetFormat
 import com.example.api.TamimApiEngine
-import com.example.data.FileCategory
-import com.example.data.SharedLinkEntity
-import com.example.ui.components.CategoryBadgeBox
+import com.example.data.ApiKeyEntity
+import com.example.data.formatTimestamp
 import com.example.ui.components.EmptyStatePanel
-import com.example.ui.components.MiniKpiTile
 import com.example.ui.components.ObsidianCard
 import com.example.ui.components.PulsingLiveDot
-import com.example.ui.components.SectionHeaderRow
 import com.example.ui.theme.CyanBright
 import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldContainer
-import com.example.ui.theme.EmeraldLive
 import com.example.ui.theme.EmeraldSoft
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.IndigoPulse
-import com.example.ui.theme.IndigoSoft
 import com.example.ui.theme.InkOnCyan
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.ObsidianBase
 import com.example.ui.theme.RoseAlert
 import com.example.ui.theme.RoseContainer
+import com.example.ui.theme.RoseSoft
 import com.example.ui.theme.SurfaceLayer1
 import com.example.ui.theme.SurfaceLayer2
 import com.example.ui.theme.TextMuted
@@ -97,45 +85,17 @@ import com.example.ui.theme.TextSecondary
 
 @Composable
 fun ApiScreen(
-    allLinks: List<SharedLinkEntity>,
-    globalCounts: Map<Long, Int>,
-    counterWorkspace: String,
-    isConverting: Boolean,
-    convertError: String?,
-    onClearError: () -> Unit,
-    onConvertLink: (rawUrl: String, title: String, fileName: String, category: FileCategory?) -> Unit,
-    onPickFileForPermanentApi: () -> Unit,
+    apiKeys: List<ApiKeyEntity>,
+    onGenerateApiKey: () -> Unit,
+    onToggleApiKey: (ApiKeyEntity) -> Unit,
+    onDeleteApiKey: (ApiKeyEntity) -> Unit,
     onCopyRawText: (label: String, text: String, successMsg: String) -> Unit,
-    onCopySnippet: (SharedLinkEntity, SnippetFormat) -> Unit,
-    onOpenDetail: (SharedLinkEntity) -> Unit,
-    onOpenInBrowser: (SharedLinkEntity) -> Unit,
-    onRefreshGlobalCount: (SharedLinkEntity) -> Unit,
-    directUrlProvider: (SharedLinkEntity) -> String,
-    autoDownloadUrlProvider: (SharedLinkEntity) -> String,
+    onLogoutAdmin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val apiLinks = remember(allLinks) {
-        allLinks.filter { it.isApiLink || (it.isCloudLink && it.expiresAt == null) }
-    }
-    val permanentCount = remember(apiLinks) { apiLinks.count { it.expiresAt == null } }
-    val totalLocalHits = remember(apiLinks) { apiLinks.sumOf { it.downloadCount } }
-
-    var urlInput by remember { mutableStateOf("") }
-    var titleInput by remember { mutableStateOf("") }
-    var fileNameInput by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<FileCategory?>(null) }
-
-    val quickCategories = remember {
-        listOf(
-            null to "অটো",
-            FileCategory.APK to "APK",
-            FileCategory.PHOTO to "ছবি",
-            FileCategory.VIDEO to "ভিডিও",
-            FileCategory.DOCUMENT to "PDF/ফাইল",
-            FileCategory.ARCHIVE to "ZIP"
-        )
-    }
+    var pendingDeleteKey by remember { mutableStateOf<ApiKeyEntity?>(null) }
+    var buildLinkForKey by remember { mutableStateOf<ApiKeyEntity?>(null) }
 
     Box(
         modifier = modifier
@@ -152,21 +112,39 @@ fun ApiScreen(
         ) {
             // হেডার
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "পার্মানেন্ট API হাব",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "যেকোনো অ্যাপ বা ওয়েবসাইটের কোডে বসানোর জন্য স্থায়ী ডাউনলোড API লিংক তৈরি করুন।",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "এডমিন API প্যানেল",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "এক ক্লিকে ডাউনলোড API তৈরি, চালু/বন্ধ বা ডিলিট করুন।",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onLogoutAdmin,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, RoseAlert.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("api_admin_logout_button")
+                    ) {
+                        Icon(Icons.Rounded.Logout, contentDescription = "লগআউট", tint = RoseAlert, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("লগআউট", color = RoseAlert, maxLines = 1)
+                    }
                 }
             }
 
-            // হিরো স্ট্যাটাস কার্ড
+            // Generate API হিরো কার্ড
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -176,7 +154,7 @@ fun ApiScreen(
                         width = 1.dp,
                         brush = Brush.linearGradient(
                             listOf(
-                                ElectricCyan.copy(alpha = 0.6f),
+                                ElectricCyan.copy(alpha = 0.65f),
                                 IndigoPulse.copy(alpha = 0.45f),
                                 HairlineBorder
                             )
@@ -195,8 +173,8 @@ fun ApiScreen(
                                     )
                                 )
                             )
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -207,14 +185,9 @@ fun ApiScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Api,
-                                    contentDescription = null,
-                                    tint = CyanBright,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                Icon(Icons.Rounded.AdminPanelSettings, null, tint = CyanBright, modifier = Modifier.size(22.dp))
                                 Text(
-                                    text = "Tamim Open API v2",
+                                    text = "Tamim Downloader API",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = TextPrimary
                                 )
@@ -228,243 +201,18 @@ fun ApiScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 PulsingLiveDot(isLive = true, size = 6.dp)
-                                Text(
-                                    text = "ওপেন",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = EmeraldSoft
-                                )
+                                Text("এডমিন", style = MaterialTheme.typography.labelSmall, color = EmeraldSoft)
                             }
                         }
 
                         Text(
-                            text = "কোনো API key বা কার্ড লাগবে না। প্রতিটি লিংকে সরাসরি ফাইল URL ও অটো-ডাউনলোড (?dl=1) URL দুটোই পাবেন।",
+                            text = "যেকোনো অ্যাপ বা ওয়েবসাইটে API লিংক বসালে Chrome-এ সরাসরি আপনার Tamim Downloader ডাউনলোড স্ক্রিন ও ডাউনলোড বাটন খুলবে।",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    onCopyRawText(
-                                        "Tamim API Page",
-                                        API_CONVERTER_PAGE_URL,
-                                        "পাবলিক API কনভার্টার লিংক কপি হয়েছে!"
-                                    )
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("api_copy_web_docs_button")
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, null, tint = CyanBright, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("ওয়েব API কপি", color = CyanBright, maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(API_CONVERTER_PAGE_URL)).apply {
-                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            }
-                                        )
-                                    }
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, HairlineBorder),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("api_open_web_docs_button")
-                            ) {
-                                Icon(Icons.Rounded.OpenInBrowser, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("ব্রাউজারে খুলুন", color = TextPrimary, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // KPI টাইলস
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    MiniKpiTile(
-                        label = "মোট API লিংক",
-                        value = apiLinks.size.toString(),
-                        accent = ElectricCyan,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MiniKpiTile(
-                        label = "স্থায়ী লিংক",
-                        value = permanentCount.toString(),
-                        accent = EmeraldLive,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MiniKpiTile(
-                        label = if (counterWorkspace.isNotBlank()) "লোকাল ওপেন" else "ওপেন কাউন্টার",
-                        value = totalLocalHits.toString(),
-                        accent = IndigoSoft,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // ডাইরেক্ট লিংক কনভার্টার ফর্ম
-            item {
-                ObsidianCard(
-                    borderColor = ElectricCyan.copy(alpha = 0.28f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Rounded.Link, null, tint = CyanBright, modifier = Modifier.size(20.dp))
-                            Text(
-                                text = "ডাইরেক্ট লিংক কনভার্টার",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
-                            )
-                        }
-                        Text(
-                            text = "যেকোনো পাবলিক https:// সরাসরি ডাউনলোড লিংককে স্থায়ী Tamim API লিংকে রূপান্তর করুন।",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
-                        )
-
-                        OutlinedTextField(
-                            value = urlInput,
-                            onValueChange = {
-                                urlInput = it
-                                if (convertError != null) onClearError()
-                            },
-                            label = { Text("HTTPS ডাইরেক্ট ফাইল লিংক") },
-                            placeholder = { Text("https://example.com/app.apk", color = TextMuted) },
-                            singleLine = true,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = {
-                                        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        val pasted = cb?.primaryClip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
-                                        if (pasted.isNotEmpty()) {
-                                            urlInput = pasted
-                                            onClearError()
-                                        }
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.ContentPaste, contentDescription = "পেস্ট করুন", tint = CyanBright)
-                                }
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ElectricCyan,
-                                unfocusedBorderColor = HairlineBorder,
-                                focusedContainerColor = SurfaceLayer2,
-                                unfocusedContainerColor = SurfaceLayer2,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("api_converter_url_input")
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = titleInput,
-                                onValueChange = { titleInput = it },
-                                label = { Text("শিরোনাম (ঐচ্ছিক)") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ElectricCyan,
-                                    unfocusedBorderColor = HairlineBorder,
-                                    focusedContainerColor = SurfaceLayer2,
-                                    unfocusedContainerColor = SurfaceLayer2,
-                                    focusedTextColor = TextPrimary,
-                                    unfocusedTextColor = TextPrimary
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("api_converter_title_input")
-                            )
-                            OutlinedTextField(
-                                value = fileNameInput,
-                                onValueChange = { fileNameInput = it },
-                                label = { Text("ফাইলের নাম") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ElectricCyan,
-                                    unfocusedBorderColor = HairlineBorder,
-                                    focusedContainerColor = SurfaceLayer2,
-                                    unfocusedContainerColor = SurfaceLayer2,
-                                    focusedTextColor = TextPrimary,
-                                    unfocusedTextColor = TextPrimary
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("api_converter_filename_input")
-                            )
-                        }
-
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(quickCategories) { (cat, label) ->
-                                FilterChip(
-                                    selected = selectedCategory == cat,
-                                    onClick = { selectedCategory = cat },
-                                    label = { Text(label) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = CyanContainer,
-                                        selectedLabelColor = CyanBright
-                                    )
-                                )
-                            }
-                        }
-
-                        AnimatedVisibility(visible = convertError != null) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = RoseContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = convertError.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = RoseAlert,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
 
                         Button(
-                            onClick = {
-                                val isValid = TamimApiEngine.validateDirectHttpsUrl(urlInput).isSuccess
-                                onConvertLink(urlInput, titleInput, fileNameInput, selectedCategory)
-                                if (isValid) {
-                                    urlInput = ""
-                                    titleInput = ""
-                                    fileNameInput = ""
-                                    selectedCategory = null
-                                }
-                            },
-                            enabled = !isConverting,
+                            onClick = onGenerateApiKey,
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ElectricCyan,
@@ -472,205 +220,173 @@ fun ApiScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
-                                .testTag("api_convert_submit_button")
+                                .height(54.dp)
+                                .testTag("generate_api_button")
                         ) {
-                            if (isConverting) {
-                                CircularProgressIndicator(
-                                    color = InkOnCyan,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text("তৈরি হচ্ছে...")
-                            } else {
-                                Icon(Icons.Rounded.Verified, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "স্থায়ী API লিংক তৈরি করুন",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                        }
-
-                        OutlinedButton(
-                            onClick = onPickFileForPermanentApi,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, HairlineBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("api_upload_file_button")
-                        ) {
-                            Icon(Icons.Rounded.CloudUpload, null, tint = CyanBright, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Add, null, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("অথবা ফাইল আপলোড করে স্থায়ী API লিংক নিন", color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-
-                        Text(
-                            text = "নোট: কনভার্ট করা Tamim API লিংকটি নিজে কখনো মেয়াদোত্তীর্ণ হবে না। তবে উৎস সার্ভার অনলাইন থাকা পর্যন্ত আসল ফাইলটি ডাউনলোড হবে।",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextMuted
-                        )
-                    }
-                }
-            }
-
-            // API লিংক তালিকা
-            item {
-                SectionHeaderRow(
-                    title = "সংরক্ষিত API লিংকসমূহ (${apiLinks.size})",
-                    trailing = {
-                        if (counterWorkspace.isNotBlank()) {
                             Text(
-                                text = "গ্লোবাল সিঙ্ক চালু",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = EmeraldSoft
+                                text = "Generate API",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
                     }
-                )
+                }
             }
 
-            if (apiLinks.isEmpty()) {
+            // তৈরি করা API লিংকসমূহ
+            if (apiKeys.isEmpty()) {
                 item {
                     EmptyStatePanel(
-                        icon = Icons.Rounded.Code,
-                        title = "এখনো কোনো API লিংক নেই",
-                        subtitle = "উপরে একটি https:// ডাইরেক্ট লিংক বসিয়ে কনভার্ট করুন অথবা ফোন থেকে স্থায়ী ফাইল আপলোড করুন।"
+                        icon = Icons.Rounded.Api,
+                        title = "এখনো কোনো API তৈরি হয়নি",
+                        subtitle = "উপরের Generate API বাটনে ক্লিক করলেই আপনার প্রথম স্থায়ী API লিংক তৈরি ও কপি হয়ে যাবে।"
                     )
                 }
             } else {
-                items(apiLinks, key = { it.id }) { link ->
-                    val directUrl = directUrlProvider(link)
-                    val autoDlUrl = autoDownloadUrlProvider(link)
-                    val host = remember(directUrl) { TamimApiEngine.extractHost(directUrl) ?: "unknown" }
-                    val globalCount = globalCounts[link.id]
-
+                items(apiKeys, key = { it.id }) { key ->
+                    val apiUrl = remember(key.apiKey) { TamimApiEngine.buildApiEndpointUrl(key.apiKey) }
                     ObsidianCard(
+                        borderColor = if (key.isEnabled) ElectricCyan.copy(alpha = 0.35f) else HairlineBorder,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenDetail(link) }
-                            .testTag("api_link_card_${link.id}")
+                            .testTag("api_key_card_${key.id}")
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                CategoryBadgeBox(link.fileCategory(), size = 44.dp)
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = link.displayTitle,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "$host · স্থায়ী",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                        color = EmeraldSoft,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                // বাস্তব কাউন্টার ব্যাজ
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Column(horizontalAlignment = Alignment.End) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         Text(
-                                            text = if (globalCount != null) "$globalCount" else "${link.downloadCount}",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = CyanBright
+                                            text = key.label,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = TextPrimary
                                         )
-                                        Text(
-                                            text = if (globalCount != null) "গ্লোবাল" else "ওপেন",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = TextMuted
-                                        )
-                                    }
-                                    if (counterWorkspace.isNotBlank() && !link.apiSlug.isNullOrBlank()) {
-                                        IconButton(onClick = { onRefreshGlobalCount(link) }) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Refresh,
-                                                contentDescription = "গ্লোবাল কাউন্টার রিফ্রেশ",
-                                                tint = CyanBright,
-                                                modifier = Modifier.size(18.dp)
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(if (key.isEnabled) EmeraldContainer else RoseContainer)
+                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = if (key.isEnabled) "চালু" else "বন্ধ",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (key.isEnabled) EmeraldSoft else RoseSoft
                                             )
                                         }
                                     }
+                                    Text(
+                                        text = formatTimestamp(key.createdAt),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextMuted
+                                    )
                                 }
+
+                                Switch(
+                                    checked = key.isEnabled,
+                                    onCheckedChange = { onToggleApiKey(key) },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = InkOnCyan,
+                                        checkedTrackColor = ElectricCyan,
+                                        uncheckedThumbColor = TextSecondary,
+                                        uncheckedTrackColor = SurfaceLayer2
+                                    ),
+                                    modifier = Modifier.testTag("api_key_switch_${key.id}")
+                                )
                             }
 
-                            Row(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(SurfaceLayer2)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
                             ) {
-                                Icon(Icons.Rounded.Public, null, tint = CyanBright, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = directUrl,
+                                    text = apiUrl,
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                    color = CyanBright,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    color = if (key.isEnabled) CyanBright else TextMuted,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                OutlinedButton(
-                                    onClick = { onCopySnippet(link, SnippetFormat.DIRECT_URL) },
+                                Button(
+                                    onClick = {
+                                        onCopyRawText("Tamim API", apiUrl, "API লিংক কপি হয়েছে!")
+                                    },
+                                    enabled = key.isEnabled,
                                     shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.45f)),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = CyanContainer,
+                                        contentColor = CyanBright
+                                    ),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
+                                        .testTag("api_key_copy_${key.id}")
                                 ) {
-                                    Icon(Icons.Rounded.ContentCopy, null, tint = CyanBright, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("Direct URL", color = CyanBright, maxLines = 1)
+                                    Text("কপি", maxLines = 1)
                                 }
+
                                 OutlinedButton(
-                                    onClick = {
-                                        onCopyRawText(
-                                            "Tamim Auto-Download URL",
-                                            autoDlUrl,
-                                            "অটো-ডাউনলোড (?dl=1) URL কপি হয়েছে!"
-                                        )
-                                    },
+                                    onClick = { buildLinkForKey = key },
+                                    enabled = key.isEnabled,
                                     shape = RoundedCornerShape(12.dp),
                                     border = BorderStroke(1.dp, HairlineBorder),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
+                                        .testTag("api_key_wrap_${key.id}")
                                 ) {
-                                    Icon(Icons.Rounded.Code, null, tint = TextPrimary, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Rounded.Link, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("Auto DL", color = TextPrimary, maxLines = 1)
+                                    Text("ফাইল লিংক", color = TextPrimary, maxLines = 1)
                                 }
+
                                 IconButton(
-                                    onClick = { onOpenInBrowser(link) }
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(apiUrl)).apply {
+                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                }
+                                            )
+                                        }
+                                    },
+                                    enabled = key.isEnabled
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.OpenInBrowser,
+                                        Icons.Rounded.OpenInBrowser,
                                         contentDescription = "টেস্ট করুন",
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(20.dp)
+                                        tint = if (key.isEnabled) CyanBright else TextMuted
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = { pendingDeleteKey = key },
+                                    modifier = Modifier.testTag("api_key_delete_${key.id}")
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.DeleteOutline,
+                                        contentDescription = "ডিলিট করুন",
+                                        tint = RoseAlert
                                     )
                                 }
                             }
@@ -679,7 +395,120 @@ fun ApiScreen(
                 }
             }
 
+            item {
+                Text(
+                    text = "নোট: যেকোনো ছবি/APK/ফাইল লিংকের জন্য URL-এর শেষে &url=ফাইলের_লিংক যোগ করুন—ক্রোমে সরাসরি আপনার Tamim ডাউনলোড স্ক্রিন খুলবে। বন্ধ/ডিলিট করলে অ্যাপের ভেতরে সাথে সাথে নিষ্ক্রিয় হবে।",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
             item { Spacer(Modifier.height(92.dp)) }
         }
+    }
+
+    // ডিলিট কনফার্মেশন
+    pendingDeleteKey?.let { key ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteKey = null },
+            containerColor = SurfaceLayer2,
+            title = { Text("${key.label} ডিলিট করবেন?", color = TextPrimary) },
+            text = {
+                Text(
+                    text = "ডিলিট করলে এই API লিংকটি তালিকা থেকে স্থায়ীভাবে মুছে যাবে।",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteApiKey(key)
+                        pendingDeleteKey = null
+                    }
+                ) {
+                    Text("ডিলিট", color = RoseAlert)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteKey = null }) {
+                    Text("বাতিল", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    // যেকোনো ফাইল URL দিয়ে সরাসরি Tamim ডাউনলোড লিংক তৈরি ডায়ালগ
+    buildLinkForKey?.let { key ->
+        var fileUrl by remember { mutableStateOf("") }
+        var fileName by remember { mutableStateOf("") }
+        var errMsg by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { buildLinkForKey = null },
+            containerColor = SurfaceLayer2,
+            title = { Text("ডাউনলোড লিংক তৈরি করুন", color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "ছবি, ভিডিও, APK বা যেকোনো ফাইলের https:// লিংক দিন—ক্রোমে শুধু ডাউনলোড বাটনসহ আপনার পেজ খুলবে।",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = fileUrl,
+                        onValueChange = { fileUrl = it; errMsg = null },
+                        label = { Text("ফাইলের https:// লিংক") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ElectricCyan,
+                            unfocusedBorderColor = HairlineBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        )
+                    )
+                    OutlinedTextField(
+                        value = fileName,
+                        onValueChange = { fileName = it },
+                        label = { Text("নাম (ঐচ্ছিক)") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ElectricCyan,
+                            unfocusedBorderColor = HairlineBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        )
+                    )
+                    errMsg?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = RoseAlert)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val valid = TamimApiEngine.validateDirectHttpsUrl(fileUrl)
+                        if (valid.isFailure) {
+                            errMsg = valid.exceptionOrNull()?.localizedMessage ?: "সঠিক https:// লিংক দিন।"
+                            return@TextButton
+                        }
+                        val ready = TamimApiEngine.buildApiDownloadUrl(
+                            apiKey = key.apiKey,
+                            directFileUrl = valid.getOrThrow().url,
+                            title = fileName
+                        )
+                        onCopyRawText("Tamim Download API", ready, "ডাউনলোড API লিংক কপি হয়েছে!")
+                        buildLinkForKey = null
+                    }
+                ) {
+                    Text("কপি করুন", color = ElectricCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { buildLinkForKey = null }) {
+                    Text("বন্ধ", color = TextSecondary)
+                }
+            }
+        )
     }
 }

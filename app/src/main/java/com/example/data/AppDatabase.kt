@@ -65,6 +65,18 @@ data class ActivityEventEntity(
     fun type(): ActivityEventType = runCatching { ActivityEventType.valueOf(eventType) }.getOrDefault(ActivityEventType.CREATED)
 }
 
+@Entity(
+    tableName = "api_keys",
+    indices = [Index(value = ["apiKey"], unique = true)]
+)
+data class ApiKeyEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val apiKey: String,
+    val label: String,
+    val isEnabled: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface SharedLinkDao {
     @Query("SELECT * FROM shared_links ORDER BY isPinned DESC, createdAt DESC")
@@ -125,14 +137,33 @@ interface ActivityEventDao {
     suspend fun clearAll()
 }
 
+@Dao
+interface ApiKeyDao {
+    @Query("SELECT * FROM api_keys ORDER BY createdAt DESC")
+    fun observeAllKeys(): Flow<List<ApiKeyEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(key: ApiKeyEntity): Long
+
+    @Query("UPDATE api_keys SET isEnabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: Long, enabled: Boolean)
+
+    @Query("DELETE FROM api_keys WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT COUNT(*) FROM api_keys")
+    suspend fun countAll(): Int
+}
+
 @Database(
-    entities = [SharedLinkEntity::class, ActivityEventEntity::class],
-    version = 3,
+    entities = [SharedLinkEntity::class, ActivityEventEntity::class, ApiKeyEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun sharedLinkDao(): SharedLinkDao
     abstract fun activityEventDao(): ActivityEventDao
+    abstract fun apiKeyDao(): ApiKeyDao
 
     companion object {
         @Volatile
@@ -154,6 +185,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS api_keys (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "apiKey TEXT NOT NULL, " +
+                        "label TEXT NOT NULL, " +
+                        "isEnabled INTEGER NOT NULL DEFAULT 1, " +
+                        "createdAt INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_api_keys_apiKey ON api_keys(apiKey)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -161,7 +206,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "tamim_downloader.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

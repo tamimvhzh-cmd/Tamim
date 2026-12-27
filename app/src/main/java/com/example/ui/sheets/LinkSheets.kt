@@ -451,7 +451,6 @@ fun LinkReadySheet(
     links: List<SharedLinkEntity>,
     urlProvider: (SharedLinkEntity) -> String,
     directUrlProvider: (SharedLinkEntity) -> String,
-    autoDownloadUrlProvider: (SharedLinkEntity) -> String,
     onCopySnippet: (SharedLinkEntity, SnippetFormat) -> Unit,
     onDismiss: () -> Unit,
     onCopy: (SharedLinkEntity) -> Unit,
@@ -574,7 +573,7 @@ fun LinkReadySheet(
                 if (link.isCloudLink) {
                     ApiSnippetPanel(
                         directUrl = directUrlProvider(link),
-                        autoDownloadUrl = autoDownloadUrlProvider(link),
+                        downloadPageUrl = url,
                         fileName = link.originalFileName,
                         title = link.displayTitle,
                         onCopySnippet = { format -> onCopySnippet(link, format) }
@@ -741,14 +740,10 @@ fun LinkDetailSheet(
     events: List<ActivityEventEntity>,
     url: String,
     directUrl: String,
-    autoDownloadUrl: String,
-    globalCount: Int?,
-    hasCounterWorkspace: Boolean,
     nowTick: Long,
     onDismiss: () -> Unit,
     onCopy: () -> Unit,
     onCopySnippet: (SnippetFormat) -> Unit,
-    onRefreshGlobalCount: () -> Unit,
     onShare: () -> Unit,
     onShowQr: () -> Unit,
     onOpenBrowser: () -> Unit,
@@ -918,27 +913,8 @@ fun LinkDetailSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("ওপেন / ডাউনলোড (লোকাল)", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            Text("ওপেন / ডাউনলোড", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Text("${link.downloadCount} বার", style = MaterialTheme.typography.titleSmall, color = EmeraldLive)
-                        }
-                        if (hasCounterWorkspace && !link.apiSlug.isNullOrBlank()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("গ্লোবাল কাউন্টার (CounterAPI v2)", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = globalCount?.let { "$it বার" } ?: "সিঙ্ক হয়নি",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = ElectricCyan
-                                    )
-                                    TextButton(onClick = onRefreshGlobalCount) {
-                                        Text("রিফ্রেশ", color = ElectricCyan)
-                                    }
-                                }
-                            }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("তৈরির সময়", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
@@ -958,7 +934,7 @@ fun LinkDetailSheet(
                 item {
                     ApiSnippetPanel(
                         directUrl = directUrl,
-                        autoDownloadUrl = autoDownloadUrl,
+                        downloadPageUrl = url,
                         fileName = link.originalFileName,
                         title = link.displayTitle,
                         onCopySnippet = onCopySnippet

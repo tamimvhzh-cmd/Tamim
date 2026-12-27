@@ -6,18 +6,18 @@ import com.example.data.DEFAULT_BRANDED_PAGE_URL
 import com.example.data.FileCategory
 import com.example.data.classifyFile
 import com.example.data.sanitizeFileName
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
-import java.net.InetAddress
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
-const val API_CONVERTER_PAGE_URL = "$DEFAULT_BRANDED_PAGE_URL/api.html"
+const val API_GATEWAY_URL = "$DEFAULT_BRANDED_PAGE_URL/api.html"
+
+private const val ADMIN_PASSWORD_SALT = "tamim_dl_v1:"
+private const val ADMIN_PASSWORD_SHA256 = "0e701600ccbc19e8b4db4f4d5157010afccd6aa935070c37596b5e5e2faab26a"
 
 data class ValidatedDirectUrl(
     val url: String,
@@ -30,24 +30,46 @@ data class ValidatedDirectUrl(
 
 enum class SnippetFormat(val label: String) {
     DIRECT_URL("Direct URL"),
-    AUTO_DL("Auto DL"),
-    HTML("HTML"),
-    JAVASCRIPT("JS"),
-    KOTLIN("Kotlin"),
-    CURL("cURL")
+    DOWNLOAD_PAGE("Download Page"),
+    HTML("HTML Button")
 }
 
 object TamimApiEngine {
 
-    private val counterClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(12, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .build()
+    private val random = SecureRandom()
+    private val keyChars = "abcdefghjkmnpqrstuvwxyz23456789"
+    private val ipv4Regex = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
+
+    fun verifyAdminPassword(input: String): Boolean {
+        val candidate = (ADMIN_PASSWORD_SALT + input.trim()).toByteArray(Charsets.UTF_8)
+        val digest = MessageDigest.getInstance("SHA-256").digest(candidate)
+        val hex = digest.joinToString("") { "%02x".format(it) }
+        return MessageDigest.isEqual(
+            hex.toByteArray(Charsets.UTF_8),
+            ADMIN_PASSWORD_SHA256.toByteArray(Charsets.UTF_8)
+        )
     }
 
-    private val ipv4Regex = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
+    fun generateApiKey(): String {
+        val suffix = buildString(8) {
+            repeat(8) { append(keyChars[random.nextInt(keyChars.length)]) }
+        }
+        return "tm_$suffix"
+    }
+
+    fun buildApiEndpointUrl(apiKey: String): String {
+        val enc = URLEncoder.encode(apiKey.trim(), "UTF-8")
+        return "$API_GATEWAY_URL?k=$enc"
+    }
+
+    fun buildApiDownloadUrl(apiKey: String, directFileUrl: String, title: String? = null): String {
+        val encKey = URLEncoder.encode(apiKey.trim(), "UTF-8")
+        val encUrl = URLEncoder.encode(directFileUrl.trim(), "UTF-8")
+        val namePart = title?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            "&name=${URLEncoder.encode(it, "UTF-8")}"
+        }.orEmpty()
+        return "$API_GATEWAY_URL?k=$encKey&url=$encUrl$namePart"
+    }
 
     fun validateDirectHttpsUrl(rawInput: String): Result<ValidatedDirectUrl> {
         val trimmed = rawInput.trim()
@@ -162,22 +184,6 @@ object TamimApiEngine {
         }
     }
 
-    fun generateApiSlug(seed: String, token: String): String {
-        val cleaned = seed.lowercase(Locale.US)
-            .replace(Regex("[^a-z0-9]+"), "-")
-            .trim('-')
-            .take(24)
-            .ifBlank { "file" }
-        val cleanToken = token.lowercase(Locale.US).replace(Regex("[^a-z0-9]"), "").take(8)
-        return "tamim-$cleaned-$cleanToken"
-    }
-
-    fun sanitizeWorkspace(raw: String): String {
-        return raw.trim().lowercase(Locale.US)
-            .replace(Regex("[^a-z0-9_-]"), "")
-            .take(64)
-    }
-
     fun buildPayloadToken(
         title: String,
         fileName: String,
@@ -186,9 +192,7 @@ object TamimApiEngine {
         sizeBytes: Long,
         targetUrl: String,
         expiresAt: Long,
-        isExternalConverted: Boolean = false,
-        apiSlug: String? = null,
-        counterWorkspace: String? = null
+        isExternalConverted: Boolean = false
     ): String {
         val compact = JSONObject().apply {
             put("t", title.take(140))
@@ -201,12 +205,6 @@ object TamimApiEngine {
             if (isExternalConverted) {
                 put("src", "conv")
             }
-            val ws = counterWorkspace?.let(::sanitizeWorkspace).orEmpty()
-            val slug = apiSlug?.trim().orEmpty()
-            if (ws.isNotBlank() && slug.isNotBlank()) {
-                put("ws", ws)
-                put("k", slug.take(64))
-            }
         }
         return Base64.encodeToString(
             compact.toString().toByteArray(Charsets.UTF_8),
@@ -216,22 +214,6 @@ object TamimApiEngine {
 
     fun buildBrandedPageUrl(payloadToken: String): String {
         return "${DEFAULT_BRANDED_PAGE_URL.trimEnd('/')}/#f=$payloadToken"
-    }
-
-    fun buildAutoDownloadUrl(payloadToken: String): String {
-        return "${DEFAULT_BRANDED_PAGE_URL.trimEnd('/')}/?dl=1#f=$payloadToken"
-    }
-
-    fun buildAutoDownloadUrlFromBranded(brandedUrl: String): String {
-        if (brandedUrl.contains("?dl=1")) return brandedUrl
-        val hashIndex = brandedUrl.indexOf("#f=")
-        return if (hashIndex >= 0) {
-            val base = brandedUrl.substring(0, hashIndex).trimEnd('/')
-            val hash = brandedUrl.substring(hashIndex)
-            "$base/?dl=1$hash"
-        } else {
-            brandedUrl
-        }
     }
 
     fun extractDirectUrlFromBranded(brandedUrl: String): String? {
@@ -255,7 +237,7 @@ object TamimApiEngine {
     fun buildCodeSnippet(
         format: SnippetFormat,
         directUrl: String,
-        autoDownloadUrl: String,
+        downloadPageUrl: String,
         fileName: String,
         title: String
     ): String {
@@ -263,95 +245,9 @@ object TamimApiEngine {
         val safeTitle = title.ifBlank { safeFile }.replace("\"", "")
         return when (format) {
             SnippetFormat.DIRECT_URL -> directUrl
-            SnippetFormat.AUTO_DL -> autoDownloadUrl
+            SnippetFormat.DOWNLOAD_PAGE -> downloadPageUrl
             SnippetFormat.HTML ->
-                """<a href="$autoDownloadUrl" download="$safeFile" rel="noopener noreferrer">$safeTitle ডাউনলোড</a>"""
-            SnippetFormat.JAVASCRIPT ->
-                """// Direct file download (Tamim Downloader API)
-const url = "$directUrl";
-fetch(url)
-  .then((res) => res.blob())
-  .then((blob) => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "$safeFile";
-    a.click();
-  });"""
-            SnippetFormat.KOTLIN ->
-                """// Android Kotlin + OkHttp Direct Download
-val url = "$directUrl"
-val request = okhttp3.Request.Builder().url(url).build()
-client.newCall(request).execute().use { response ->
-    if (response.isSuccessful) {
-        val bytes = response.body?.bytes()
-        // Save bytes as "$safeFile"
-    }
-}"""
-            SnippetFormat.CURL ->
-                """curl -L -o "$safeFile" "$directUrl""""
-        }
-    }
-
-    /**
-     * Optional real CounterAPI v2 read (only called when user provides their workspace name).
-     * Never returns mocked/fake numbers.
-     */
-    suspend fun fetchGlobalCount(
-        workspace: String,
-        slug: String,
-        token: String = ""
-    ): Result<Int> = withContext(Dispatchers.IO) {
-        val ws = sanitizeWorkspace(workspace)
-        val cleanSlug = sanitizeWorkspace(slug)
-        if (ws.isBlank() || cleanSlug.isBlank()) {
-            return@withContext Result.failure(IllegalArgumentException("CounterAPI v2 workspace ফাঁকা।"))
-        }
-        val url = "https://api.counterapi.dev/v2/$ws/$cleanSlug"
-        executeCounterRequest(url, token)
-    }
-
-    /**
-     * Optional real CounterAPI v2 increment endpoint.
-     */
-    suspend fun incrementGlobalCount(
-        workspace: String,
-        slug: String,
-        token: String = ""
-    ): Result<Int> = withContext(Dispatchers.IO) {
-        val ws = sanitizeWorkspace(workspace)
-        val cleanSlug = sanitizeWorkspace(slug)
-        if (ws.isBlank() || cleanSlug.isBlank()) {
-            return@withContext Result.failure(IllegalArgumentException("CounterAPI v2 workspace ফাঁকা।"))
-        }
-        val url = "https://api.counterapi.dev/v2/$ws/$cleanSlug/up"
-        executeCounterRequest(url, token)
-    }
-
-    private fun executeCounterRequest(url: String, token: String): Result<Int> {
-        return runCatching {
-            val builder = Request.Builder()
-                .url(url)
-                .header("User-Agent", "TamimDownloader/2.0 Android")
-                .get()
-            val cleanToken = token.trim()
-            if (cleanToken.isNotEmpty()) {
-                builder.header("Authorization", "Bearer $cleanToken")
-            }
-            counterClient.newCall(builder.build()).execute().use { response ->
-                val raw = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("CounterAPI HTTP ${response.code}")
-                }
-                val json = JSONObject(raw)
-                val data = json.optJSONObject("data")
-                when {
-                    data != null && data.has("up_count") -> data.optInt("up_count", 0)
-                    data != null && data.has("value") -> data.optInt("value", 0)
-                    data != null && data.has("count") -> data.optInt("count", 0)
-                    json.has("count") -> json.optInt("count", 0)
-                    else -> throw IllegalStateException("কাউন্টার ডেটা পাওয়া যায়নি")
-                }
-            }
+                """<a href="$downloadPageUrl" rel="noopener noreferrer">$safeTitle ডাউনলোড</a>"""
         }
     }
 }

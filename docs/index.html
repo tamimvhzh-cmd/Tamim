@@ -147,36 +147,6 @@
       padding: 11px 16px;
     }
     .btn-secondary:active { color: #38C6DE; border-color: rgba(0, 168, 198, 0.45); }
-    .host-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(217, 119, 6, 0.12);
-      border: 1px solid rgba(217, 119, 6, 0.35);
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 14px;
-      font-size: 12px;
-      color: #FCD34D;
-      word-break: break-all;
-    }
-    .host-banner.visible { display: flex; }
-    .auto-dl-note {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: rgba(0, 168, 198, 0.12);
-      border: 1px solid rgba(0, 168, 198, 0.35);
-      border-radius: 12px;
-      padding: 9px 12px;
-      margin-bottom: 14px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #38C6DE;
-    }
-    .auto-dl-note.visible { display: flex; }
     .footer {
       margin-top: 20px;
       padding-top: 14px;
@@ -184,12 +154,7 @@
       text-align: center;
       font-size: 11.5px;
       color: #526078;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
     }
-    .footer a { color: #38C6DE; text-decoration: none; font-weight: 600; }
-    .footer a:hover { text-decoration: underline; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -219,28 +184,17 @@
       <div class="stat"><div class="stat-label">নেটওয়ার্ক</div><div class="stat-value aqua">সবখানে চলে</div></div>
     </div>
 
-    <div id="hostBanner" class="host-banner"></div>
-    <div id="autoDlNote" class="auto-dl-note">স্বয়ংক্রিয় ডাউনলোড শুরু হচ্ছে... না হলে নিচের বাটনে চাপুন।</div>
-
     <a id="downloadBtn" class="btn hidden" href="#" rel="noopener noreferrer">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span id="downloadBtnText">ডাউনলোড করুন</span>
     </a>
 
-    <button id="copyDirectBtn" class="btn btn-secondary hidden" type="button">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-      <span id="copyDirectBtnText">সরাসরি API URL কপি করুন</span>
-    </button>
-
     <button id="copyBtn" class="btn btn-secondary hidden" type="button">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-      <span id="copyBtnText">পেজ লিংক কপি করুন</span>
+      <span id="copyBtnText">লিংক কপি করুন</span>
     </button>
 
-    <div class="footer">
-      <div>Tamim Downloader · নিরাপদ স্থায়ী ডাইরেক্ট ডাউনলোড</div>
-      <div><a href="./api.html">পার্মানেন্ট API কনভার্টার ও ডকুমেন্টেশন →</a></div>
-    </div>
+    <div class="footer">Tamim Downloader · নিরাপদ ডাইরেক্ট ডাউনলোড</div>
   </div>
 
   <script>
@@ -282,8 +236,7 @@
           if (parsed.username || parsed.password) return false;
           var host = parsed.hostname.toLowerCase();
           if (isBlockedHost(host)) return false;
-          if (isOfficialHost(host)) return true;
-          return isConverted === true;
+          return isOfficialHost(host) || isConverted === true;
         } catch (e) {
           return false;
         }
@@ -301,10 +254,6 @@
         }
       }
 
-      function sanitizeCounterSegment(s) {
-        return String(s || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64);
-      }
-
       function decodeBase64Url(str) {
         var b64 = str.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4) b64 += "=";
@@ -315,7 +264,7 @@
       }
 
       function formatBytes(bytes) {
-        if (!bytes || bytes <= 0) return "অজানা";
+        if (!bytes || bytes <= 0) return "ডাইরেক্ট ফাইল";
         var units = ["B", "KB", "MB", "GB"];
         var idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
         return idx === 0 ? bytes + " B" : (bytes / Math.pow(1024, idx)).toFixed(1) + " " + units[idx];
@@ -345,11 +294,9 @@
         box.appendChild(lbl);
         box.appendChild(val);
         grid.appendChild(box);
-        return val;
       }
 
       var qParams = new URLSearchParams(window.location.search);
-      var autoDl = qParams.get("dl") === "1";
       var rawToken = "";
       if (window.location.hash && window.location.hash.length > 3) {
         var hashParams = new URLSearchParams(window.location.hash.slice(1));
@@ -372,25 +319,17 @@
       var isConverted = Boolean(data && data.src === "conv");
       if (!data || !isAllowedUrl(data.u, isConverted)) {
         document.getElementById("heading").textContent = "অসমর্থিত লিংক";
-        document.getElementById("sub").textContent = "এই ফাইলটির উৎস অনুমোদিত বা নিরাপদ নয়।";
+        document.getElementById("sub").textContent = "এই ফাইলটির উৎস অনুমোদিত নয়।";
         return;
       }
-
-      var parsedTarget = new URL(data.u);
-      var targetHost = parsedTarget.hostname.toLowerCase();
-      var official = isOfficialHost(targetHost);
 
       var heading = document.getElementById("heading");
       var filenameEl = document.getElementById("filename");
       var catChip = document.getElementById("catChip");
       var sub = document.getElementById("sub");
       var grid = document.getElementById("statsGrid");
-      var hostBanner = document.getElementById("hostBanner");
-      var autoDlNote = document.getElementById("autoDlNote");
       var btn = document.getElementById("downloadBtn");
       var btnText = document.getElementById("downloadBtnText");
-      var copyDirectBtn = document.getElementById("copyDirectBtn");
-      var copyDirectBtnText = document.getElementById("copyDirectBtnText");
       var copyBtn = document.getElementById("copyBtn");
       var copyBtnText = document.getElementById("copyBtnText");
       var previewBox = document.getElementById("previewBox");
@@ -402,8 +341,7 @@
       var sizeBytes = Number(data.s) || 0;
       var expiresAt = Number(data.e) || 0;
       var direct = isDirectBinary(data.u, isConverted);
-      var ws = sanitizeCounterSegment(data.ws);
-      var counterKey = sanitizeCounterSegment(data.k);
+      var official = isOfficialHost(new URL(data.u).hostname.toLowerCase());
 
       document.title = title + " · Tamim Downloader";
       heading.textContent = title;
@@ -419,11 +357,6 @@
         sub.textContent = "এই ফাইলটির ডাউনলোড মেয়াদ শেষ হয়ে গেছে।";
         sub.classList.remove("hidden");
         return;
-      }
-
-      if (!official) {
-        hostBanner.textContent = "উৎস ডোমেইন যাচাই: " + targetHost + " (কনভার্টেড API লিংক)";
-        hostBanner.classList.add("visible");
       }
 
       if (direct && mime.indexOf("image/") === 0) {
@@ -443,41 +376,9 @@
 
       grid.innerHTML = "";
       addStat(grid, "ধরন", category, "aqua");
-      addStat(grid, "ফাইল সাইজ", sizeBytes > 0 ? formatBytes(sizeBytes) : "সোর্স নির্ভর", "");
-      addStat(grid, "স্ট্যাটাস", isConverted ? "API লিংক" : "ডাইরেক্ট চালু", "emerald");
+      addStat(grid, "ফাইল সাইজ", formatBytes(sizeBytes), "");
+      addStat(grid, "স্ট্যাটাস", "ডাইরেক্ট চালু", "emerald");
       addStat(grid, "মেয়াদ", formatRemaining(expiresAt), "");
-
-      var globalCountEl = null;
-      if (ws && counterKey) {
-        globalCountEl = addStat(grid, "মোট ডাউনলোড", "লোড হচ্ছে...", "aqua");
-        if (globalCountEl.parentNode) globalCountEl.parentNode.style.gridColumn = "1 / -1";
-        fetch("https://api.counterapi.dev/v2/" + encodeURIComponent(ws) + "/" + encodeURIComponent(counterKey))
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (res) {
-            if (!res || !globalCountEl) return;
-            var d = res.data || res;
-            var val = d.up_count !== undefined ? d.up_count : (d.value !== undefined ? d.value : d.count);
-            if (val !== undefined) globalCountEl.textContent = val + " বার";
-          })
-          .catch(function () {
-            if (globalCountEl) globalCountEl.textContent = "—";
-          });
-      }
-
-      var counterPinged = false;
-      function pingCounterOnce() {
-        if (!ws || !counterKey || counterPinged) return;
-        counterPinged = true;
-        fetch("https://api.counterapi.dev/v2/" + encodeURIComponent(ws) + "/" + encodeURIComponent(counterKey) + "/up")
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (res) {
-            if (!res || !globalCountEl) return;
-            var d = res.data || res;
-            var val = d.up_count !== undefined ? d.up_count : (d.value !== undefined ? d.value : d.count);
-            if (val !== undefined) globalCountEl.textContent = val + " বার";
-          })
-          .catch(function () {});
-      }
 
       btn.href = data.u;
       if (direct && official) {
@@ -487,45 +388,16 @@
       }
       btnText.textContent = sizeBytes > 0 ? "ডাউনলোড করুন (" + formatBytes(sizeBytes) + ")" : "ডাউনলোড করুন";
       btn.classList.remove("hidden");
-      btn.addEventListener("click", pingCounterOnce);
-
-      copyDirectBtn.classList.remove("hidden");
-      copyDirectBtn.addEventListener("click", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(data.u).then(function () {
-            copyDirectBtnText.textContent = "সরাসরি API URL কপি হয়েছে!";
-            setTimeout(function () { copyDirectBtnText.textContent = "সরাসরি API URL কপি করুন"; }, 2000);
-          });
-        }
-      });
 
       copyBtn.classList.remove("hidden");
       copyBtn.addEventListener("click", function () {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(window.location.href).then(function () {
-            copyBtnText.textContent = "পেজ লিংক কপি হয়েছে!";
-            setTimeout(function () { copyBtnText.textContent = "পেজ লিংক কপি করুন"; }, 2000);
+            copyBtnText.textContent = "লিংক কপি হয়েছে!";
+            setTimeout(function () { copyBtnText.textContent = "লিংক কপি করুন"; }, 2000);
           });
         }
       });
-
-      if (autoDl && direct) {
-        autoDlNote.classList.add("visible");
-        setTimeout(function () {
-          pingCounterOnce();
-          if (official) {
-            var a = document.createElement("a");
-            a.href = data.u;
-            a.download = origName;
-            a.rel = "noopener noreferrer";
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-          } else {
-            window.location.href = data.u;
-          }
-        }, 700);
-      }
     })();
   </script>
 </body>

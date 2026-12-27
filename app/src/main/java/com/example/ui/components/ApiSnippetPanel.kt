@@ -50,23 +50,22 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.ObsidianDeep
 import com.example.ui.theme.SurfaceLayer2
 import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
 
 @Composable
 fun ApiSnippetPanel(
     directUrl: String,
-    autoDownloadUrl: String,
+    downloadPageUrl: String,
     fileName: String,
     title: String,
     onCopySnippet: (SnippetFormat) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedFormat by remember { mutableStateOf(SnippetFormat.DIRECT_URL) }
-    val snippetText = remember(selectedFormat, directUrl, autoDownloadUrl, fileName, title) {
+    var selectedFormat by remember { mutableStateOf(SnippetFormat.DOWNLOAD_PAGE) }
+    val snippetText = remember(selectedFormat, directUrl, downloadPageUrl, fileName, title) {
         TamimApiEngine.buildCodeSnippet(
             format = selectedFormat,
             directUrl = directUrl,
-            autoDownloadUrl = autoDownloadUrl,
+            downloadPageUrl = downloadPageUrl,
             fileName = fileName,
             title = title
         )
@@ -98,7 +97,7 @@ fun ApiSnippetPanel(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "কোডে বসানোর API ও স্নিপেট",
+                        text = "লিংক কপি অপশন",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = TextPrimary
                     )
@@ -110,7 +109,7 @@ fun ApiSnippetPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = "কোড কপি",
+                        contentDescription = "কপি",
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(5.dp))
@@ -152,19 +151,6 @@ fun ApiSnippetPanel(
                     color = CyanBright
                 )
             }
-
-            Text(
-                text = when (selectedFormat) {
-                    SnippetFormat.DIRECT_URL -> "যেকোনো অ্যাপের OkHttp / DownloadManager বা fetch()-এ সরাসরি এই লিংকটি বসান।"
-                    SnippetFormat.AUTO_DL -> "ওয়েবসাইট বা বাটনে বসালে Tamim পেজ খুলে স্বয়ংক্রিয়ভাবে ডাউনলোড শুরু হবে।"
-                    SnippetFormat.HTML -> "ওয়েবসাইটের যেকোনো জায়গায় সরাসরি ডাউনলোড বাটন তৈরি করতে ব্যবহার করুন।"
-                    SnippetFormat.JAVASCRIPT -> "ব্রাউজার ওয়েব অ্যাপে সরাসরি ফাইল ডাউনলোড করাতে ব্যবহার করুন।"
-                    SnippetFormat.KOTLIN -> "অন্য Android অ্যাপের কোডে বসিয়ে সরাসরি ফাইল ডাউনলোড করুন।"
-                    SnippetFormat.CURL -> "টার্মিনাল বা স্ক্রিপ্ট থেকে সরাসরি ফাইল নামানোর কমান্ড।"
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
-            )
         }
     }
 }

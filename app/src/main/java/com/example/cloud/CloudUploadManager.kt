@@ -90,8 +90,6 @@ class CloudUploadManager(private val context: Context) {
         expiryPreset: ExpiryPreset,
         itemIndex: Int,
         totalItems: Int,
-        apiSlug: String? = null,
-        counterWorkspace: String? = null,
         onProgress: (CloudUploadProgress) -> Unit
     ): Result<CloudUploadResult> = withContext(Dispatchers.IO) {
         val safeName = sanitizeFileName(fileName)
@@ -141,9 +139,7 @@ class CloudUploadManager(private val context: Context) {
                 categoryLabel = category.label,
                 mimeType = mimeType.ifBlank { "application/octet-stream" },
                 totalBytes = hosted.uploadedBytes,
-                effectiveExpiryMillis = hosted.effectiveExpiryMillis,
-                apiSlug = apiSlug,
-                counterWorkspace = counterWorkspace
+                effectiveExpiryMillis = hosted.effectiveExpiryMillis
             )
             Result.success(branded)
         } catch (e: Exception) {
@@ -160,9 +156,7 @@ class CloudUploadManager(private val context: Context) {
         categoryLabel: String,
         mimeType: String,
         totalBytes: Long,
-        effectiveExpiryMillis: Long?,
-        apiSlug: String? = null,
-        counterWorkspace: String? = null
+        effectiveExpiryMillis: Long?
     ): CloudUploadResult {
         val expiresAt = effectiveExpiryMillis?.let { System.currentTimeMillis() + it } ?: 0L
         val encoded = TamimApiEngine.buildPayloadToken(
@@ -173,9 +167,7 @@ class CloudUploadManager(private val context: Context) {
             sizeBytes = totalBytes,
             targetUrl = targetUrl,
             expiresAt = expiresAt,
-            isExternalConverted = false,
-            apiSlug = apiSlug,
-            counterWorkspace = counterWorkspace
+            isExternalConverted = false
         )
         return CloudUploadResult(
             downloadUrl = TamimApiEngine.buildBrandedPageUrl(encoded),

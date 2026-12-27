@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tamim Downloader · Permanent Direct API</title>
+  <title>Tamim Downloader</title>
   <link rel="icon" href="./avatar.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,202 +13,138 @@
     body {
       min-height: 100vh;
       background:
-        radial-gradient(circle at 85% 8%, rgba(0, 168, 198, 0.22), transparent 44%),
-        radial-gradient(circle at 12% 90%, rgba(79, 70, 229, 0.22), transparent 48%),
+        radial-gradient(circle at 85% 12%, rgba(0, 168, 198, 0.22), transparent 45%),
+        radial-gradient(circle at 12% 88%, rgba(79, 70, 229, 0.24), transparent 48%),
+        radial-gradient(circle at 50% 50%, rgba(5, 32, 41, 0.45), transparent 65%),
         #020408;
       color: #E8EEF7;
       font-family: "Hind Siliguri", "Space Grotesk", system-ui, sans-serif;
       display: flex;
+      align-items: center;
       justify-content: center;
-      padding: 24px 16px 48px;
+      padding: 20px;
+      overflow-x: hidden;
     }
-    .wrap { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px; }
     .card {
+      width: 100%;
+      max-width: 440px;
       background: linear-gradient(165deg, rgba(12, 18, 32, 0.96) 0%, rgba(6, 10, 18, 0.98) 100%);
-      border: 1px solid rgba(0, 168, 198, 0.25);
-      border-radius: 24px;
-      padding: 22px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(0, 168, 198, 0.28);
+      border-radius: 28px;
+      padding: 26px;
+      box-shadow:
+        0 32px 90px rgba(0, 0, 0, 0.85),
+        0 0 60px rgba(0, 168, 198, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     .brand-row {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding-bottom: 16px; border-bottom: 1px solid #192338; margin-bottom: 16px;
+      margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid #192338;
     }
-    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .avatar-ring {
       padding: 2px; border-radius: 50%;
-      background: linear-gradient(135deg, #00A8C6, #4F46E5); flex-shrink: 0;
+      background: linear-gradient(135deg, #00A8C6, #4F46E5);
+      box-shadow: 0 0 22px rgba(0, 168, 198, 0.35);
+      flex-shrink: 0;
     }
-    .avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid #020408; }
-    .brand-name { font-family: "Space Grotesk", sans-serif; font-size: 16px; font-weight: 700; white-space: nowrap; }
-    .brand-sub { font-size: 12px; color: #38C6DE; display: flex; align-items: center; gap: 6px; }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 10px #10B981; }
-    .pill {
-      font-size: 11px; font-weight: 600; color: #34D399; background: rgba(5, 150, 105, 0.16);
-      border: 1px solid rgba(52, 211, 153, 0.35); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+    .avatar {
+      width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: block;
+      border: 2px solid #020408;
     }
-    h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-    h2 { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: #F1F5F9; }
-    p.sub { font-size: 14px; color: #8896AE; line-height: 1.6; }
-    label { display: block; font-size: 12.5px; color: #8896AE; margin-bottom: 6px; font-weight: 600; }
-    input, select {
+    .brand-name {
+      font-family: "Space Grotesk", sans-serif; font-size: 15.5px; font-weight: 700;
+      color: #E8EEF7; white-space: nowrap;
+    }
+    .brand-sub { font-size: 11.5px; color: #38C6DE; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 12px #10B981; }
+    .badge-chip {
+      font-size: 11px; font-weight: 600; color: #38C6DE; background: #052029;
+      border: 1px solid rgba(0, 168, 198, 0.32); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .preview-box {
+      width: 100%; border-radius: 20px; overflow: hidden; margin-bottom: 18px;
+      background: #04070E; border: 1px solid #192338; max-height: 270px;
+      display: none; align-items: center; justify-content: center;
+    }
+    .preview-box.visible { display: flex; }
+    .preview-box img, .preview-box video { width: 100%; max-height: 270px; object-fit: cover; display: block; }
+    h1 { font-size: 21px; line-height: 1.32; color: #F1F5F9; margin-bottom: 6px; word-break: break-word; font-weight: 700; }
+    .filename {
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #8896AE;
+      background: #0E1525; border: 1px solid #192338; border-radius: 10px;
+      padding: 8px 11px; margin-bottom: 16px; word-break: break-all;
+    }
+    .sub { color: #8896AE; font-size: 14px; line-height: 1.65; margin-bottom: 18px; }
+    input {
       width: 100%; background: #0E1525; color: #E8EEF7; border: 1px solid #192338;
-      border-radius: 12px; padding: 12px 13px; font-family: inherit; font-size: 14px; outline: none;
+      border-radius: 14px; padding: 13px 14px; font-family: inherit; font-size: 14px;
+      margin-bottom: 12px; outline: none;
     }
-    input:focus, select:focus { border-color: #00A8C6; }
-    .field { margin-bottom: 12px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    input:focus { border-color: #00A8C6; }
     .btn {
-      width: 100%; border: none; cursor: pointer; border-radius: 14px; padding: 13px 16px;
-      font-family: inherit; font-size: 15px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%;
+      text-decoration: none; border: none; cursor: pointer;
       background: linear-gradient(135deg, #00A8C6 0%, #0284C7 55%, #4F46E5 100%);
-      box-shadow: 0 12px 30px rgba(0, 168, 198, 0.24);
+      color: #FFFFFF; font-family: inherit; font-weight: 700; font-size: 15.5px;
+      padding: 15px 20px; border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 168, 198, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
-    .btn:active { transform: scale(0.99); }
-    .btn-ghost {
-      width: auto; background: #0E1525; color: #38C6DE; border: 1px solid rgba(0, 168, 198, 0.35);
-      box-shadow: none; font-size: 12.5px; padding: 7px 12px; border-radius: 10px; cursor: pointer;
-    }
+    .btn:active { transform: scale(0.98); filter: brightness(0.94); }
     .error {
-      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px;
+      display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 12px;
       background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(225, 29, 72, 0.4);
       color: #FDA4AF; font-size: 13px;
     }
     .error.visible { display: block; }
-    .result { display: none; }
-    .result.visible { display: block; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .tab {
-      background: #0E1525; color: #8896AE; border: 1px solid #192338; border-radius: 999px;
-      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    .footer {
+      margin-top: 20px; padding-top: 14px; border-top: 1px solid #131B2C;
+      text-align: center; font-size: 11.5px; color: #526078;
     }
-    .tab.active { background: #052029; color: #38C6DE; border-color: rgba(0, 168, 198, 0.45); }
-    pre {
-      background: #010205; border: 1px solid #192338; border-radius: 12px; padding: 12px;
-      overflow-x: auto; font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.6;
-      color: #38C6DE; white-space: pre-wrap; word-break: break-all;
-    }
-    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .url-box {
-      background: #0E1525; border: 1px solid #192338; border-radius: 12px; padding: 10px 12px;
-      font-family: "JetBrains Mono", monospace; font-size: 12px; color: #E8EEF7; word-break: break-all;
-      margin-bottom: 10px;
-    }
-    .note { font-size: 12px; color: #526078; line-height: 1.55; margin-top: 10px; }
-    .footer-link { text-align: center; font-size: 13px; }
-    .footer-link a { color: #38C6DE; text-decoration: none; font-weight: 600; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <div class="brand-row">
-        <div class="brand-left">
-          <div class="avatar-ring"><img class="avatar" src="./avatar.png" alt="Tamim Downloader" /></div>
-          <div>
-            <div class="brand-name">Tamim Downloader</div>
-            <div class="brand-sub"><span class="live-dot"></span> Open Direct API</div>
-          </div>
+  <div class="card">
+    <div class="brand-row">
+      <div class="brand-left">
+        <div class="avatar-ring">
+          <img class="avatar" src="./avatar.png" alt="Tamim Downloader" />
         </div>
-        <div class="pill">API Key নেই</div>
+        <div>
+          <div class="brand-name">Tamim Downloader</div>
+          <div class="brand-sub"><span class="live-dot"></span> অফিসিয়াল ডাউনলোড</div>
+        </div>
       </div>
-
-      <h1>পার্মানেন্ট ডাইরেক্ট API কনভার্টার</h1>
-      <p class="sub">যেকোনো পাবলিক <strong>https://</strong> ডাইরেক্ট ডাউনলোড লিংক দিন—এক ক্লিকেই পাবেন যেকোনো অ্যাপ বা ওয়েবসাইটের কোডে বসানোর স্থায়ী Tamim API URL ও রেডিমেড কোড স্নিপেট।</p>
+      <div id="catChip" class="badge-chip">ডাউনলোড</div>
     </div>
 
-    <div class="card">
-      <h2>১. লিংক কনভার্ট করুন</h2>
-      <div class="field">
-        <label for="rawUrl">সরাসরি HTTPS ডাউনলোড URL *</label>
-        <input id="rawUrl" type="url" placeholder="https://files.catbox.moe/example.apk" />
-      </div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="titleInput">শিরোনাম (ঐচ্ছিক)</label>
-          <input id="titleInput" type="text" placeholder="My App APK" />
-        </div>
-        <div class="field">
-          <label for="fileInput">ফাইলের নাম (ঐচ্ছিক)</label>
-          <input id="fileInput" type="text" placeholder="my-app.apk" />
-        </div>
-      </div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="catInput">ফাইলের ধরন</label>
-          <select id="catInput">
-            <option value="অ্যাপ">APK / অ্যাপ</option>
-            <option value="ছবি">ছবি</option>
-            <option value="ভিডিও">ভিডিও</option>
-            <option value="ডকুমেন্ট">PDF / ডকুমেন্ট</option>
-            <option value="জিপ/ফাইল">ZIP / আর্কাইভ</option>
-            <option value="ফাইল">অন্যান্য ফাইল</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="wsInput">CounterAPI v2 ওয়ার্কস্পেস (ঐচ্ছিক)</label>
-          <input id="wsInput" type="text" placeholder="খালি রাখলে কাউন্টার বন্ধ থাকবে" />
-        </div>
-      </div>
+    <!-- ডাউনলোড স্ক্রিন মোড (?url=... থাকলে শুধু এটাই দেখাবে) -->
+    <div id="downloadView" class="hidden">
+      <div id="previewBox" class="preview-box"></div>
+      <h1 id="fileTitle">ফাইল ডাউনলোড</h1>
+      <div id="fileNameBox" class="filename"></div>
+      <a id="downloadBtn" class="btn" href="#" rel="noopener noreferrer">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>ডাউনলোড করুন</span>
+      </a>
+    </div>
 
+    <!-- শুধু API লিংক খুললে পরিষ্কার একটাই ইনপুট -->
+    <div id="gatewayView">
+      <h1>ডাইরেক্ট ডাউনলোড</h1>
+      <p class="sub">ছবি, ভিডিও, APK বা যেকোনো ফাইলের <strong>https://</strong> লিংক দিন—সরাসরি ডাউনলোড বাটন চলে আসবে।</p>
+      <input id="urlInput" type="url" placeholder="https://example.com/file.apk" />
       <div id="errBox" class="error"></div>
-      <button id="convertBtn" class="btn" type="button">স্থায়ী API লিংক তৈরি করুন</button>
-      <p class="note">নিরাপত্তা নিয়ম: শুধুমাত্র বৈধ পাবলিক https:// লিংক অনুমোদিত। কনভার্ট করা Tamim API লিংকটি নিজে কখনো মেয়াদোত্তীর্ণ হবে না; তবে উৎস সার্ভার সচল থাকা পর্যন্ত আসল ফাইল ডাউনলোড হবে।</p>
+      <button id="goBtn" class="btn" type="button">ডাউনলোড পেজ খুলুন</button>
     </div>
 
-    <div id="resultCard" class="card result">
-      <h2>২. আপনার স্থায়ী API লিংক ও কোড</h2>
-      <div class="row-between">
-        <label style="margin:0;">অটো-ডাউনলোড API URL (?dl=1)</label>
-        <button class="btn-ghost" type="button" data-copy="auto">কপি</button>
-      </div>
-      <div id="autoUrlBox" class="url-box"></div>
-
-      <div class="row-between">
-        <label style="margin:0;">সরাসরি ফাইল URL (OkHttp / fetch)</label>
-        <button class="btn-ghost" type="button" data-copy="direct">কপি</button>
-      </div>
-      <div id="directUrlBox" class="url-box"></div>
-
-      <div class="row-between" style="margin-top:14px;">
-        <label style="margin:0;">কোড স্নিপেট</label>
-        <button id="copySnippetBtn" class="btn-ghost" type="button">স্নিপেট কপি</button>
-      </div>
-      <div class="tabs" id="snippetTabs">
-        <button class="tab active" type="button" data-tab="html">HTML</button>
-        <button class="tab" type="button" data-tab="js">JavaScript</button>
-        <button class="tab" type="button" data-tab="kotlin">Kotlin</button>
-        <button class="tab" type="button" data-tab="curl">cURL</button>
-      </div>
-      <pre id="snippetBox"></pre>
-      <div style="margin-top:12px;">
-        <a id="testOpenBtn" class="btn" style="display:inline-block;text-align:center;text-decoration:none;" href="#" target="_blank" rel="noopener noreferrer">ডাউনলোড পেজে টেস্ট করুন</a>
-      </div>
-    </div>
-
-    <div class="footer-link"><a href="./index.html">← মূল Tamim Downloader পেজে ফিরুন</a></div>
+    <div class="footer">Tamim Downloader · নিরাপদ ডাইরেক্ট ডাউনলোড</div>
   </div>
 
   <script>
     (function () {
-      var BASE = "https://tamimvhzh-cmd.github.io/Tamim";
-      var rawUrlEl = document.getElementById("rawUrl");
-      var titleEl = document.getElementById("titleInput");
-      var fileEl = document.getElementById("fileInput");
-      var catEl = document.getElementById("catInput");
-      var wsEl = document.getElementById("wsInput");
-      var errBox = document.getElementById("errBox");
-      var convertBtn = document.getElementById("convertBtn");
-      var resultCard = document.getElementById("resultCard");
-      var autoUrlBox = document.getElementById("autoUrlBox");
-      var directUrlBox = document.getElementById("directUrlBox");
-      var snippetBox = document.getElementById("snippetBox");
-      var testOpenBtn = document.getElementById("testOpenBtn");
-      var copySnippetBtn = document.getElementById("copySnippetBtn");
-      var currentTab = "html";
-      var state = null;
-
       function isBlockedHost(host) {
         var h = String(host || "").toLowerCase();
         if (!h || h.indexOf(".") === -1) return true;
@@ -229,112 +165,97 @@
         return false;
       }
 
-      function encodeBase64Url(str) {
-        var bytes = new TextEncoder().encode(str);
-        var bin = "";
-        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      function validateHttps(raw) {
+        try {
+          var parsed = new URL(String(raw || "").trim());
+          if (parsed.protocol !== "https:") return null;
+          if (parsed.username || parsed.password) return null;
+          if (isBlockedHost(parsed.hostname)) return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
       }
 
-      function showError(msg) {
-        errBox.textContent = msg;
+      function detectType(name) {
+        var n = String(name || "").toLowerCase();
+        if (n.endsWith(".apk") || n.endsWith(".xapk")) return { label: "APK", kind: "apk" };
+        if (/\.(jpg|jpeg|png|webp|gif|bmp)$/.test(n)) return { label: "ছবি", kind: "image" };
+        if (/\.(mp4|mkv|webm|mov|3gp)$/.test(n)) return { label: "ভিডিও", kind: "video" };
+        if (/\.(pdf|doc|docx|txt|csv|json)$/.test(n)) return { label: "ফাইল", kind: "doc" };
+        if (/\.(zip|rar|7z)$/.test(n)) return { label: "ZIP", kind: "zip" };
+        return { label: "ফাইল", kind: "file" };
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var apiKey = (params.get("k") || "").trim();
+      var targetRaw = params.get("url") || "";
+      var customName = (params.get("name") || "").trim();
+
+      var downloadView = document.getElementById("downloadView");
+      var gatewayView = document.getElementById("gatewayView");
+      var catChip = document.getElementById("catChip");
+      var previewBox = document.getElementById("previewBox");
+      var fileTitle = document.getElementById("fileTitle");
+      var fileNameBox = document.getElementById("fileNameBox");
+      var downloadBtn = document.getElementById("downloadBtn");
+      var urlInput = document.getElementById("urlInput");
+      var errBox = document.getElementById("errBox");
+      var goBtn = document.getElementById("goBtn");
+
+      function showDownload(parsed, titleOverride) {
+        var lastSeg = decodeURIComponent((parsed.pathname || "").split("/").pop() || "").trim() || "download_file";
+        var display = titleOverride || lastSeg;
+        var info = detectType(lastSeg);
+
+        document.title = display + " · Tamim Downloader";
+        catChip.textContent = info.label;
+        fileTitle.textContent = display;
+        fileNameBox.textContent = lastSeg;
+
+        if (info.kind === "image") {
+          var img = document.createElement("img");
+          img.src = parsed.href;
+          img.alt = display;
+          previewBox.appendChild(img);
+          previewBox.classList.add("visible");
+        } else if (info.kind === "video") {
+          var vid = document.createElement("video");
+          vid.src = parsed.href;
+          vid.controls = true;
+          vid.preload = "metadata";
+          previewBox.appendChild(vid);
+          previewBox.classList.add("visible");
+        }
+
+        downloadBtn.href = parsed.href;
+        downloadBtn.setAttribute("download", lastSeg);
+        gatewayView.classList.add("hidden");
+        downloadView.classList.remove("hidden");
+      }
+
+      if (targetRaw) {
+        var parsedTarget = validateHttps(targetRaw);
+        if (parsedTarget) {
+          showDownload(parsedTarget, customName);
+          return;
+        }
+        errBox.textContent = "এই লিংকটি নিরাপদ বা সঠিক নয়।";
         errBox.classList.add("visible");
       }
 
-      function renderSnippet() {
-        if (!state) return;
-        var f = state.file.replace(/"/g, "");
-        var t = state.title.replace(/"/g, "");
-        var code = "";
-        if (currentTab === "html") {
-          code = '<a href="' + state.autoUrl + '" download="' + f + '" rel="noopener noreferrer">' + t + ' ডাউনলোড</a>';
-        } else if (currentTab === "js") {
-          code = 'fetch("' + state.directUrl + '")\n  .then(res => res.blob())\n  .then(blob => {\n    const a = document.createElement("a");\n    a.href = URL.createObjectURL(blob);\n    a.download = "' + f + '";\n    a.click();\n  });';
-        } else if (currentTab === "kotlin") {
-          code = 'val url = "' + state.directUrl + '"\nval req = okhttp3.Request.Builder().url(url).build()\nclient.newCall(req).execute().use { res ->\n    if (res.isSuccessful) {\n        val bytes = res.body?.bytes()\n    }\n}';
-        } else {
-          code = 'curl -L -o "' + f + '" "' + state.directUrl + '"';
-        }
-        snippetBox.textContent = code;
-      }
-
-      function copyText(text, btn, oldLabel) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () {
-            btn.textContent = "কপি হয়েছে!";
-            setTimeout(function () { btn.textContent = oldLabel; }, 1600);
-          });
-        }
-      }
-
-      convertBtn.addEventListener("click", function () {
+      goBtn.addEventListener("click", function () {
         errBox.classList.remove("visible");
-        var raw = rawUrlEl.value.trim();
-        var parsed;
-        try {
-          parsed = new URL(raw);
-        } catch (e) {
-          showError("একটি সঠিক https:// ডাউনলোড লিংক দিন।");
+        var parsed = validateHttps(urlInput.value);
+        if (!parsed) {
+          errBox.textContent = "একটি সঠিক https:// ফাইলের লিংক দিন।";
+          errBox.classList.add("visible");
           return;
         }
-        if (parsed.protocol !== "https:" || parsed.username || parsed.password || isBlockedHost(parsed.hostname)) {
-          showError("নিরাপত্তার জন্য শুধুমাত্র বৈধ পাবলিক https:// লিংক অনুমোদিত।");
-          return;
-        }
-        var lastSeg = decodeURIComponent(parsed.pathname.split("/").pop() || "").trim();
-        var fileName = fileEl.value.trim() || lastSeg || "download_file";
-        var title = titleEl.value.trim() || fileName;
-        var ws = wsEl.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64);
-        var slug = "tamim-" + title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 20) + "-" + Date.now().toString(36).slice(-5);
-
-        var payload = {
-          t: title.slice(0, 140),
-          f: fileName.slice(0, 160),
-          c: catEl.value,
-          m: "application/octet-stream",
-          s: 0,
-          u: raw,
-          e: 0,
-          src: "conv"
-        };
-        if (ws) {
-          payload.ws = ws;
-          payload.k = slug;
-        }
-
-        var token = encodeBase64Url(JSON.stringify(payload));
-        var pageUrl = BASE + "/#f=" + token;
-        var autoUrl = BASE + "/?dl=1#f=" + token;
-
-        state = { directUrl: raw, pageUrl: pageUrl, autoUrl: autoUrl, title: title, file: fileName };
-        autoUrlBox.textContent = autoUrl;
-        directUrlBox.textContent = raw;
-        testOpenBtn.href = pageUrl;
-        resultCard.classList.add("visible");
-        renderSnippet();
-      });
-
-      document.getElementById("snippetTabs").addEventListener("click", function (ev) {
-        var target = ev.target;
-        if (!target || !target.dataset || !target.dataset.tab) return;
-        currentTab = target.dataset.tab;
-        var all = document.querySelectorAll("#snippetTabs .tab");
-        for (var i = 0; i < all.length; i++) all[i].classList.remove("active");
-        target.classList.add("active");
-        renderSnippet();
-      });
-
-      document.querySelectorAll("[data-copy]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          if (!state) return;
-          var kind = btn.getAttribute("data-copy");
-          copyText(kind === "auto" ? state.autoUrl : state.directUrl, btn, "কপি");
-        });
-      });
-
-      copySnippetBtn.addEventListener("click", function () {
-        if (!state) return;
-        copyText(snippetBox.textContent, copySnippetBtn, "স্নিপেট কপি");
+        var next = new URL(window.location.href);
+        if (apiKey) next.searchParams.set("k", apiKey);
+        next.searchParams.set("url", parsed.href);
+        window.location.href = next.toString();
       });
     })();
   </script>

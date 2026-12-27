@@ -23,8 +23,7 @@ data class ServerSettings(
     val compactHistory: Boolean = false,
     val defaultSort: SortOption = SortOption.NEWEST,
     val includeSystemApps: Boolean = false,
-    val counterApiWorkspace: String = "",
-    val counterApiToken: String = ""
+    val isAdminLoggedIn: Boolean = false
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -36,8 +35,7 @@ class SettingsDataStore(private val context: Context) {
         val COMPACT_HISTORY = booleanPreferencesKey("compact_history")
         val DEFAULT_SORT = stringPreferencesKey("default_sort")
         val INCLUDE_SYSTEM_APPS = booleanPreferencesKey("include_system_apps")
-        val COUNTER_API_WORKSPACE = stringPreferencesKey("counter_api_workspace")
-        val COUNTER_API_TOKEN = stringPreferencesKey("counter_api_token")
+        val IS_ADMIN_LOGGED_IN = booleanPreferencesKey("is_admin_logged_in")
     }
 
     val settings: Flow<ServerSettings> = context.tamimDataStore.data.map { prefs ->
@@ -55,8 +53,7 @@ class SettingsDataStore(private val context: Context) {
                 runCatching { SortOption.valueOf(it) }.getOrNull()
             } ?: SortOption.NEWEST,
             includeSystemApps = prefs[Keys.INCLUDE_SYSTEM_APPS] ?: false,
-            counterApiWorkspace = prefs[Keys.COUNTER_API_WORKSPACE].orEmpty(),
-            counterApiToken = prefs[Keys.COUNTER_API_TOKEN].orEmpty()
+            isAdminLoggedIn = prefs[Keys.IS_ADMIN_LOGGED_IN] ?: false
         )
     }
 
@@ -88,11 +85,7 @@ class SettingsDataStore(private val context: Context) {
         context.tamimDataStore.edit { it[Keys.INCLUDE_SYSTEM_APPS] = include }
     }
 
-    suspend fun setCounterApiWorkspace(workspace: String) {
-        context.tamimDataStore.edit { it[Keys.COUNTER_API_WORKSPACE] = workspace.trim() }
-    }
-
-    suspend fun setCounterApiToken(token: String) {
-        context.tamimDataStore.edit { it[Keys.COUNTER_API_TOKEN] = token.trim() }
+    suspend fun setAdminLoggedIn(loggedIn: Boolean) {
+        context.tamimDataStore.edit { it[Keys.IS_ADMIN_LOGGED_IN] = loggedIn }
     }
 }
