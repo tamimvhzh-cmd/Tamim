@@ -17,6 +17,7 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okio.BufferedSink
 import org.json.JSONObject
+import com.example.api.TamimApiEngine
 import java.io.File
 import java.io.FileInputStream
 import java.util.concurrent.TimeUnit
@@ -25,7 +26,8 @@ data class CloudUploadResult(
     val downloadUrl: String,
     val providerName: String,
     val uploadedBytes: Long,
-    val effectiveExpiryMillis: Long?
+    val effectiveExpiryMillis: Long?,
+    val directFileUrl: String? = null
 )
 
 data class CloudUploadProgress(
@@ -88,6 +90,8 @@ class CloudUploadManager(private val context: Context) {
         expiryPreset: ExpiryPreset,
         itemIndex: Int,
         totalItems: Int,
+        apiSlug: String? = null,
+        counterWorkspace: String? = null,
         onProgress: (CloudUploadProgress) -> Unit
     ): Result<CloudUploadResult> = withContext(Dispatchers.IO) {
         val safeName = sanitizeFileName(fileName)
@@ -137,7 +141,9 @@ class CloudUploadManager(private val context: Context) {
                 categoryLabel = category.label,
                 mimeType = mimeType.ifBlank { "application/octet-stream" },
                 totalBytes = hosted.uploadedBytes,
-                effectiveExpiryMillis = hosted.effectiveExpiryMillis
+                effectiveExpiryMillis = hosted.effectiveExpiryMillis,
+                apiSlug = apiSlug,
+                counterWorkspace = counterWorkspace
             )
             Result.success(branded)
         } catch (e: Exception) {
@@ -154,27 +160,29 @@ class CloudUploadManager(private val context: Context) {
         categoryLabel: String,
         mimeType: String,
         totalBytes: Long,
-        effectiveExpiryMillis: Long?
+        effectiveExpiryMillis: Long?,
+        apiSlug: String? = null,
+        counterWorkspace: String? = null
     ): CloudUploadResult {
         val expiresAt = effectiveExpiryMillis?.let { System.currentTimeMillis() + it } ?: 0L
-        val compact = JSONObject().apply {
-            put("t", title.take(140))
-            put("f", safeName.take(160))
-            put("c", categoryLabel.take(30))
-            put("m", mimeType.take(100))
-            put("s", totalBytes)
-            put("u", targetUrl)
-            put("e", expiresAt)
-        }
-        val encoded = Base64.encodeToString(
-            compact.toString().toByteArray(Charsets.UTF_8),
-            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        val encoded = TamimApiEngine.buildPayloadToken(
+            title = title,
+            fileName = safeName,
+            categoryLabel = categoryLabel,
+            mimeType = mimeType,
+            sizeBytes = totalBytes,
+            targetUrl = targetUrl,
+            expiresAt = expiresAt,
+            isExternalConverted = false,
+            apiSlug = apiSlug,
+            counterWorkspace = counterWorkspace
         )
         return CloudUploadResult(
-            downloadUrl = "${DEFAULT_BRANDED_PAGE_URL.trimEnd('/')}/#f=$encoded",
+            downloadUrl = TamimApiEngine.buildBrandedPageUrl(encoded),
             providerName = "Tamim Official",
             uploadedBytes = totalBytes,
-            effectiveExpiryMillis = effectiveExpiryMillis
+            effectiveExpiryMillis = effectiveExpiryMillis,
+            directFileUrl = targetUrl
         )
     }
 

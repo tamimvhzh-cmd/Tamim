@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tamim Downloader · Permanent Direct API</title>
+  <link rel="icon" href="./avatar.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(0, 168, 198, 0.22), transparent 44%),
+        radial-gradient(circle at 12% 90%, rgba(79, 70, 229, 0.22), transparent 48%),
+        #020408;
+      color: #E8EEF7;
+      font-family: "Hind Siliguri", "Space Grotesk", system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+    .wrap { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: linear-gradient(165deg, rgba(12, 18, 32, 0.96) 0%, rgba(6, 10, 18, 0.98) 100%);
+      border: 1px solid rgba(0, 168, 198, 0.25);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+    }
+    .brand-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 16px; border-bottom: 1px solid #192338; margin-bottom: 16px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .avatar-ring {
+      padding: 2px; border-radius: 50%;
+      background: linear-gradient(135deg, #00A8C6, #4F46E5); flex-shrink: 0;
+    }
+    .avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: block; border: 2px solid #020408; }
+    .brand-name { font-family: "Space Grotesk", sans-serif; font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .brand-sub { font-size: 12px; color: #38C6DE; display: flex; align-items: center; gap: 6px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 10px #10B981; }
+    .pill {
+      font-size: 11px; font-weight: 600; color: #34D399; background: rgba(5, 150, 105, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    h2 { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: #F1F5F9; }
+    p.sub { font-size: 14px; color: #8896AE; line-height: 1.6; }
+    label { display: block; font-size: 12.5px; color: #8896AE; margin-bottom: 6px; font-weight: 600; }
+    input, select {
+      width: 100%; background: #0E1525; color: #E8EEF7; border: 1px solid #192338;
+      border-radius: 12px; padding: 12px 13px; font-family: inherit; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: #00A8C6; }
+    .field { margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    .btn {
+      width: 100%; border: none; cursor: pointer; border-radius: 14px; padding: 13px 16px;
+      font-family: inherit; font-size: 15px; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, #00A8C6 0%, #0284C7 55%, #4F46E5 100%);
+      box-shadow: 0 12px 30px rgba(0, 168, 198, 0.24);
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-ghost {
+      width: auto; background: #0E1525; color: #38C6DE; border: 1px solid rgba(0, 168, 198, 0.35);
+      box-shadow: none; font-size: 12.5px; padding: 7px 12px; border-radius: 10px; cursor: pointer;
+    }
+    .error {
+      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(225, 29, 72, 0.4);
+      color: #FDA4AF; font-size: 13px;
+    }
+    .error.visible { display: block; }
+    .result { display: none; }
+    .result.visible { display: block; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab {
+      background: #0E1525; color: #8896AE; border: 1px solid #192338; border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: #052029; color: #38C6DE; border-color: rgba(0, 168, 198, 0.45); }
+    pre {
+      background: #010205; border: 1px solid #192338; border-radius: 12px; padding: 12px;
+      overflow-x: auto; font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.6;
+      color: #38C6DE; white-space: pre-wrap; word-break: break-all;
+    }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .url-box {
+      background: #0E1525; border: 1px solid #192338; border-radius: 12px; padding: 10px 12px;
+      font-family: "JetBrains Mono", monospace; font-size: 12px; color: #E8EEF7; word-break: break-all;
+      margin-bottom: 10px;
+    }
+    .note { font-size: 12px; color: #526078; line-height: 1.55; margin-top: 10px; }
+    .footer-link { text-align: center; font-size: 13px; }
+    .footer-link a { color: #38C6DE; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="avatar-ring"><img class="avatar" src="./avatar.png" alt="Tamim Downloader" /></div>
+          <div>
+            <div class="brand-name">Tamim Downloader</div>
+            <div class="brand-sub"><span class="live-dot"></span> Open Direct API</div>
+          </div>
+        </div>
+        <div class="pill">API Key নেই</div>
+      </div>
+
+      <h1>পার্মানেন্ট ডাইরেক্ট API কনভার্টার</h1>
+      <p class="sub">যেকোনো পাবলিক <strong>https://</strong> ডাইরেক্ট ডাউনলোড লিংক দিন—এক ক্লিকেই পাবেন যেকোনো অ্যাপ বা ওয়েবসাইটের কোডে বসানোর স্থায়ী Tamim API URL ও রেডিমেড কোড স্নিপেট।</p>
+    </div>
+
+    <div class="card">
+      <h2>১. লিংক কনভার্ট করুন</h2>
+      <div class="field">
+        <label for="rawUrl">সরাসরি HTTPS ডাউনলোড URL *</label>
+        <input id="rawUrl" type="url" placeholder="https://files.catbox.moe/example.apk" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="titleInput">শিরোনাম (ঐচ্ছিক)</label>
+          <input id="titleInput" type="text" placeholder="My App APK" />
+        </div>
+        <div class="field">
+          <label for="fileInput">ফাইলের নাম (ঐচ্ছিক)</label>
+          <input id="fileInput" type="text" placeholder="my-app.apk" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="catInput">ফাইলের ধরন</label>
+          <select id="catInput">
+            <option value="অ্যাপ">APK / অ্যাপ</option>
+            <option value="ছবি">ছবি</option>
+            <option value="ভিডিও">ভিডিও</option>
+            <option value="ডকুমেন্ট">PDF / ডকুমেন্ট</option>
+            <option value="জিপ/ফাইল">ZIP / আর্কাইভ</option>
+            <option value="ফাইল">অন্যান্য ফাইল</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wsInput">CounterAPI v2 ওয়ার্কস্পেস (ঐচ্ছিক)</label>
+          <input id="wsInput" type="text" placeholder="খালি রাখলে কাউন্টার বন্ধ থাকবে" />
+        </div>
+      </div>
+
+      <div id="errBox" class="error"></div>
+      <button id="convertBtn" class="btn" type="button">স্থায়ী API লিংক তৈরি করুন</button>
+      <p class="note">নিরাপত্তা নিয়ম: শুধুমাত্র বৈধ পাবলিক https:// লিংক অনুমোদিত। কনভার্ট করা Tamim API লিংকটি নিজে কখনো মেয়াদোত্তীর্ণ হবে না; তবে উৎস সার্ভার সচল থাকা পর্যন্ত আসল ফাইল ডাউনলোড হবে।</p>
+    </div>
+
+    <div id="resultCard" class="card result">
+      <h2>২. আপনার স্থায়ী API লিংক ও কোড</h2>
+      <div class="row-between">
+        <label style="margin:0;">অটো-ডাউনলোড API URL (?dl=1)</label>
+        <button class="btn-ghost" type="button" data-copy="auto">কপি</button>
+      </div>
+      <div id="autoUrlBox" class="url-box"></div>
+
+      <div class="row-between">
+        <label style="margin:0;">সরাসরি ফাইল URL (OkHttp / fetch)</label>
+        <button class="btn-ghost" type="button" data-copy="direct">কপি</button>
+      </div>
+      <div id="directUrlBox" class="url-box"></div>
+
+      <div class="row-between" style="margin-top:14px;">
+        <label style="margin:0;">কোড স্নিপেট</label>
+        <button id="copySnippetBtn" class="btn-ghost" type="button">স্নিপেট কপি</button>
+      </div>
+      <div class="tabs" id="snippetTabs">
+        <button class="tab active" type="button" data-tab="html">HTML</button>
+        <button class="tab" type="button" data-tab="js">JavaScript</button>
+        <button class="tab" type="button" data-tab="kotlin">Kotlin</button>
+        <button class="tab" type="button" data-tab="curl">cURL</button>
+      </div>
+      <pre id="snippetBox"></pre>
+      <div style="margin-top:12px;">
+        <a id="testOpenBtn" class="btn" style="display:inline-block;text-align:center;text-decoration:none;" href="#" target="_blank" rel="noopener noreferrer">ডাউনলোড পেজে টেস্ট করুন</a>
+      </div>
+    </div>
+
+    <div class="footer-link"><a href="./index.html">← মূল Tamim Downloader পেজে ফিরুন</a></div>
+  </div>
+
+  <script>
+    (function () {
+      var BASE = "https://tamimvhzh-cmd.github.io/Tamim";
+      var rawUrlEl = document.getElementById("rawUrl");
+      var titleEl = document.getElementById("titleInput");
+      var fileEl = document.getElementById("fileInput");
+      var catEl = document.getElementById("catInput");
+      var wsEl = document.getElementById("wsInput");
+      var errBox = document.getElementById("errBox");
+      var convertBtn = document.getElementById("convertBtn");
+      var resultCard = document.getElementById("resultCard");
+      var autoUrlBox = document.getElementById("autoUrlBox");
+      var directUrlBox = document.getElementById("directUrlBox");
+      var snippetBox = document.getElementById("snippetBox");
+      var testOpenBtn = document.getElementById("testOpenBtn");
+      var copySnippetBtn = document.getElementById("copySnippetBtn");
+      var currentTab = "html";
+      var state = null;
+
+      function isBlockedHost(host) {
+        var h = String(host || "").toLowerCase();
+        if (!h || h.indexOf(".") === -1) return true;
+        if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+        if (h.charAt(0) === "[" && h.charAt(h.length - 1) === "]") {
+          var inner = h.slice(1, -1);
+          if (inner === "::1" || inner.indexOf("fe80:") === 0 || inner.indexOf("fc") === 0 || inner.indexOf("fd") === 0) return true;
+        }
+        var m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+        if (m) {
+          var a = Number(m[1]), b = Number(m[2]);
+          if (a === 0 || a === 10 || a === 127) return true;
+          if (a === 169 && b === 254) return true;
+          if (a === 192 && b === 168) return true;
+          if (a === 172 && b >= 16 && b <= 31) return true;
+          if (a === 100 && b >= 64 && b <= 127) return true;
+        }
+        return false;
+      }
+
+      function encodeBase64Url(str) {
+        var bytes = new TextEncoder().encode(str);
+        var bin = "";
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function showError(msg) {
+        errBox.textContent = msg;
+        errBox.classList.add("visible");
+      }
+
+      function renderSnippet() {
+        if (!state) return;
+        var f = state.file.replace(/"/g, "");
+        var t = state.title.replace(/"/g, "");
+        var code = "";
+        if (currentTab === "html") {
+          code = '<a href="' + state.autoUrl + '" download="' + f + '" rel="noopener noreferrer">' + t + ' ডাউনলোড</a>';
+        } else if (currentTab === "js") {
+          code = 'fetch("' + state.directUrl + '")\n  .then(res => res.blob())\n  .then(blob => {\n    const a = document.createElement("a");\n    a.href = URL.createObjectURL(blob);\n    a.download = "' + f + '";\n    a.click();\n  });';
+        } else if (currentTab === "kotlin") {
+          code = 'val url = "' + state.directUrl + '"\nval req = okhttp3.Request.Builder().url(url).build()\nclient.newCall(req).execute().use { res ->\n    if (res.isSuccessful) {\n        val bytes = res.body?.bytes()\n    }\n}';
+        } else {
+          code = 'curl -L -o "' + f + '" "' + state.directUrl + '"';
+        }
+        snippetBox.textContent = code;
+      }
+
+      function copyText(text, btn, oldLabel) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = "কপি হয়েছে!";
+            setTimeout(function () { btn.textContent = oldLabel; }, 1600);
+          });
+        }
+      }
+
+      convertBtn.addEventListener("click", function () {
+        errBox.classList.remove("visible");
+        var raw = rawUrlEl.value.trim();
+        var parsed;
+        try {
+          parsed = new URL(raw);
+        } catch (e) {
+          showError("একটি সঠিক https:// ডাউনলোড লিংক দিন।");
+          return;
+        }
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password || isBlockedHost(parsed.hostname)) {
+          showError("নিরাপত্তার জন্য শুধুমাত্র বৈধ পাবলিক https:// লিংক অনুমোদিত।");
+          return;
+        }
+        var lastSeg = decodeURIComponent(parsed.pathname.split("/").pop() || "").trim();
+        var fileName = fileEl.value.trim() || lastSeg || "download_file";
+        var title = titleEl.value.trim() || fileName;
+        var ws = wsEl.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64);
+        var slug = "tamim-" + title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 20) + "-" + Date.now().toString(36).slice(-5);
+
+        var payload = {
+          t: title.slice(0, 140),
+          f: fileName.slice(0, 160),
+          c: catEl.value,
+          m: "application/octet-stream",
+          s: 0,
+          u: raw,
+          e: 0,
+          src: "conv"
+        };
+        if (ws) {
+          payload.ws = ws;
+          payload.k = slug;
+        }
+
+        var token = encodeBase64Url(JSON.stringify(payload));
+        var pageUrl = BASE + "/#f=" + token;
+        var autoUrl = BASE + "/?dl=1#f=" + token;
+
+        state = { directUrl: raw, pageUrl: pageUrl, autoUrl: autoUrl, title: title, file: fileName };
+        autoUrlBox.textContent = autoUrl;
+        directUrlBox.textContent = raw;
+        testOpenBtn.href = pageUrl;
+        resultCard.classList.add("visible");
+        renderSnippet();
+      });
+
+      document.getElementById("snippetTabs").addEventListener("click", function (ev) {
+        var target = ev.target;
+        if (!target || !target.dataset || !target.dataset.tab) return;
+        currentTab = target.dataset.tab;
+        var all = document.querySelectorAll("#snippetTabs .tab");
+        for (var i = 0; i < all.length; i++) all[i].classList.remove("active");
+        target.classList.add("active");
+        renderSnippet();
+      });
+
+      document.querySelectorAll("[data-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (!state) return;
+          var kind = btn.getAttribute("data-copy");
+          copyText(kind === "auto" ? state.autoUrl : state.directUrl, btn, "কপি");
+        });
+      });
+
+      copySnippetBtn.addEventListener("click", function () {
+        if (!state) return;
+        copyText(snippetBox.textContent, copySnippetBtn, "স্নিপেট কপি");
+      });
+    })();
+  </script>
+</body>
+</html>

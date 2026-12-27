@@ -682,6 +682,7 @@ private fun TimelineEventCard(
     val icon = when (type) {
         ActivityEventType.CREATED -> Icons.Rounded.AddLink
         ActivityEventType.UPLOADED -> Icons.Rounded.CloudUpload
+        ActivityEventType.API_CONVERTED -> Icons.Rounded.AddLink
         ActivityEventType.DOWNLOADED -> Icons.Rounded.Download
         ActivityEventType.COPIED -> Icons.Rounded.ContentCopy
         ActivityEventType.SHARED -> Icons.Rounded.Share
@@ -760,7 +761,7 @@ private fun TimelineEventCard(
 
 private fun eventColorPair(type: ActivityEventType): Pair<Color, Color> = when (type) {
     ActivityEventType.UPLOADED, ActivityEventType.DOWNLOADED -> EmeraldLive to EmeraldContainer
-    ActivityEventType.CREATED -> ElectricCyan to CyanContainer
+    ActivityEventType.CREATED, ActivityEventType.API_CONVERTED -> ElectricCyan to CyanContainer
     ActivityEventType.COPIED, ActivityEventType.SHARED -> IndigoPulse to IndigoContainer
     ActivityEventType.PINNED -> ElectricCyan to CyanContainer
     ActivityEventType.UNPINNED -> TextSecondary to SurfaceLayer2

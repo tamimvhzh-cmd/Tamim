@@ -27,6 +27,7 @@ enum class LinkMode(val label: String) {
 enum class ActivityEventType(val label: String) {
     CREATED("লিংক তৈরি হয়েছে"),
     UPLOADED("ক্লাউডে আপলোড সম্পন্ন"),
+    API_CONVERTED("API লিংক তৈরি হয়েছে"),
     DOWNLOADED("ডাউনলোড / ওপেন হয়েছে"),
     COPIED("লিংক কপি হয়েছে"),
     SHARED("শেয়ার করা হয়েছে"),
@@ -68,6 +69,7 @@ enum class SortOption(val label: String) {
 
 enum class HistoryFilter(val label: String) {
     ALL("সব"),
+    API("API লিংক"),
     CLOUD("ইন্টারনেট"),
     PINNED("পিন করা"),
     ACTIVE("সক্রিয়"),
@@ -119,6 +121,7 @@ data class ServerState(
 data class HistoryStats(
     val totalLinks: Int = 0,
     val cloudLinks: Int = 0,
+    val apiLinks: Int = 0,
     val activeLinks: Int = 0,
     val totalDownloads: Int = 0,
     val totalBytesServed: Long = 0L,

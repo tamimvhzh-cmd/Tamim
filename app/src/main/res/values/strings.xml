@@ -6,6 +6,7 @@
     <string name="notification_server_stop">বন্ধ করুন</string>
     <string name="nav_hub">হোম</string>
     <string name="nav_files">ফাইল</string>
+    <string name="nav_api">API</string>
     <string name="nav_history">হিস্ট্রি</string>
     <string name="nav_settings">সেটিংস</string>
     <string name="cd_app_avatar">Tamim Downloader আইকন</string>

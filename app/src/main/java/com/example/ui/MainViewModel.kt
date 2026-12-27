@@ -9,6 +9,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.TamimApp
+import com.example.api.SnippetFormat
+import com.example.api.TamimApiEngine
 import com.example.cloud.CloudUploadProgress
 import com.example.data.ActivityEventEntity
 import com.example.data.ExpiryPreset
@@ -110,6 +112,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val cat = link.fileCategory()
             when (filter) {
                 HistoryFilter.ALL -> true
+                HistoryFilter.API -> link.isApiLink
                 HistoryFilter.CLOUD -> link.isCloudLink
                 HistoryFilter.PINNED -> link.isPinned
                 HistoryFilter.ACTIVE -> status == LinkStatus.ACTIVE || status == LinkStatus.EXPIRING_SOON
@@ -188,6 +191,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _cacheSizeBytes = MutableStateFlow(0L)
     val cacheSizeBytes: StateFlow<Long> = _cacheSizeBytes.asStateFlow()
+
+    private val _apiConvertError = MutableStateFlow<String?>(null)
+    val apiConvertError: StateFlow<String?> = _apiConvertError.asStateFlow()
+
+    private val _isConvertingApi = MutableStateFlow(false)
+    val isConvertingApi: StateFlow<Boolean> = _isConvertingApi.asStateFlow()
+
+    // Real optional CounterAPI v2 counts keyed by link ID (never populated with fake data)
+    private val _globalCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val globalCounts: StateFlow<Map<Long, Int>> = _globalCounts.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -352,6 +365,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         totalItems = items.size
                     )
 
+                    val token = repository.allocateUniqueToken()
+                    val apiSlug = TamimApiEngine.generateApiSlug(title, token)
+                    val currentWs = settingsStore.settings.first().counterApiWorkspace
+
                     val result = cloudUploader.upload(
                         localFilePath = item.localFilePath,
                         sourceUri = item.sourceUri,
@@ -362,6 +379,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         expiryPreset = expiryPreset,
                         itemIndex = idx + 1,
                         totalItems = items.size,
+                        apiSlug = apiSlug,
+                        counterWorkspace = currentWs.takeIf { it.isNotBlank() },
                         onProgress = { progress ->
                             _uploadProgress.value = progress
                         }
@@ -397,7 +416,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         isCloudLink = true,
                         expiresAtOverride = expiresAt,
                         expiryPreset = expiryPreset,
-                        maxDownloads = maxDownloads
+                        maxDownloads = maxDownloads,
+                        directFileUrl = uploaded.directFileUrl,
+                        isApiLink = uploaded.effectiveExpiryMillis == null,
+                        apiSlug = apiSlug,
+                        tokenOverride = token
                     )
                     created.add(saved)
                 }
@@ -493,6 +516,137 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return link.publicUrl?.takeIf { it.isNotBlank() } ?: httpServer.state.value.linkUrl(link.token)
     }
 
+    fun directUrlFor(link: SharedLinkEntity): String {
+        return link.directFileUrl?.takeIf { it.isNotBlank() }
+            ?: link.publicUrl?.let { TamimApiEngine.extractDirectUrlFromBranded(it) }
+            ?: currentUrlFor(link)
+    }
+
+    fun autoDownloadUrlFor(link: SharedLinkEntity): String {
+        val branded = currentUrlFor(link)
+        return if (link.isCloudLink && branded.contains("#f=")) {
+            TamimApiEngine.buildAutoDownloadUrlFromBranded(branded)
+        } else {
+            branded
+        }
+    }
+
+    fun clearApiConvertError() {
+        _apiConvertError.value = null
+    }
+
+    fun convertDirectLinkToApi(
+        rawUrl: String,
+        customTitle: String,
+        customFileName: String,
+        selectedCategory: FileCategory?
+    ) {
+        if (_isConvertingApi.value) return
+        viewModelScope.launch {
+            _isConvertingApi.value = true
+            _apiConvertError.value = null
+            val validatedRes = TamimApiEngine.validateDirectHttpsUrl(rawUrl)
+            if (validatedRes.isFailure) {
+                val msg = validatedRes.exceptionOrNull()?.localizedMessage ?: "সঠিক https:// লিংক দিন।"
+                _apiConvertError.value = msg
+                _isConvertingApi.value = false
+                return@launch
+            }
+            val validated = validatedRes.getOrThrow()
+            val fileName = customFileName.trim().ifBlank { validated.suggestedFileName }
+            val title = customTitle.trim().ifBlank { validated.suggestedTitle }
+            val category = selectedCategory ?: validated.category
+            val token = repository.allocateUniqueToken()
+            val apiSlug = TamimApiEngine.generateApiSlug(title, token)
+            val currentWs = settingsStore.settings.first().counterApiWorkspace
+
+            val payload = TamimApiEngine.buildPayloadToken(
+                title = title,
+                fileName = fileName,
+                categoryLabel = category.label,
+                mimeType = validated.mimeType,
+                sizeBytes = 0L,
+                targetUrl = validated.url,
+                expiresAt = 0L,
+                isExternalConverted = true,
+                apiSlug = apiSlug,
+                counterWorkspace = currentWs.takeIf { it.isNotBlank() }
+            )
+            val brandedUrl = TamimApiEngine.buildBrandedPageUrl(payload)
+            val saved = repository.createLink(
+                displayTitle = title,
+                originalFileName = fileName,
+                category = category,
+                mimeType = validated.mimeType,
+                sizeBytes = 0L,
+                sourceUri = null,
+                cachedFilePath = null,
+                publicUrl = brandedUrl,
+                hostProvider = "Tamim API",
+                isCloudLink = true,
+                expiresAtOverride = null,
+                expiryPreset = ExpiryPreset.NEVER,
+                maxDownloads = null,
+                directFileUrl = validated.url,
+                isApiLink = true,
+                apiSlug = apiSlug,
+                tokenOverride = token
+            )
+            _isConvertingApi.value = false
+            _readyLinks.value = listOf(saved)
+            _messages.emit("স্থায়ী API লিংক তৈরি হয়েছে!")
+        }
+    }
+
+    fun copyRawText(label: String, text: String, successMessage: String) {
+        val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+        viewModelScope.launch { _messages.emit(successMessage) }
+    }
+
+    fun copySnippet(link: SharedLinkEntity, format: SnippetFormat) {
+        val snippet = TamimApiEngine.buildCodeSnippet(
+            format = format,
+            directUrl = directUrlFor(link),
+            autoDownloadUrl = autoDownloadUrlFor(link),
+            fileName = link.originalFileName,
+            title = link.displayTitle
+        )
+        val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Tamim API (${format.label})", snippet))
+        viewModelScope.launch {
+            repository.logCopy(link, "${format.label} স্নিপেট কপি হয়েছে")
+            _messages.emit("${format.label} কপি হয়েছে!")
+        }
+    }
+
+    fun refreshGlobalCount(link: SharedLinkEntity) {
+        val ws = settings.value.counterApiWorkspace
+        val slug = link.apiSlug
+        if (ws.isBlank() || slug.isNullOrBlank()) return
+        viewModelScope.launch {
+            val res = TamimApiEngine.fetchGlobalCount(ws, slug, settings.value.counterApiToken)
+            if (res.isSuccess) {
+                _globalCounts.value = _globalCounts.value + (link.id to res.getOrThrow())
+                _messages.emit("গ্লোবাল কাউন্টার আপডেট হয়েছে")
+            } else {
+                _messages.emit(res.exceptionOrNull()?.localizedMessage ?: "কাউন্টার আনা যায়নি")
+            }
+        }
+    }
+
+    fun updateCounterApiConfig(workspace: String, token: String) {
+        viewModelScope.launch {
+            val cleanWs = TamimApiEngine.sanitizeWorkspace(workspace)
+            settingsStore.setCounterApiWorkspace(cleanWs)
+            settingsStore.setCounterApiToken(token.trim())
+            _messages.emit(
+                if (cleanWs.isBlank()) "গ্লোবাল কাউন্টার বন্ধ করা হয়েছে (লোকাল চালু)"
+                else "CounterAPI v2 ওয়ার্কস্পেস সংরক্ষিত: $cleanWs"
+            )
+        }
+    }
+
     fun copyLink(link: SharedLinkEntity) {
         val url = currentUrlFor(link)
         val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -536,6 +690,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val opened = runCatching { context.startActivity(intent) }.isSuccess
             if (opened && link.isCloudLink) {
                 repository.recordDownload(link, link.sizeBytes, "ব্রাউজার ওপেন")
+                val ws = settings.value.counterApiWorkspace
+                val slug = link.apiSlug
+                if (ws.isNotBlank() && !slug.isNullOrBlank()) {
+                    val res = TamimApiEngine.incrementGlobalCount(ws, slug, settings.value.counterApiToken)
+                    if (res.isSuccess) {
+                        _globalCounts.value = _globalCounts.value + (link.id to res.getOrThrow())
+                    }
+                }
             } else if (!opened) {
                 _messages.emit("লিংক খোলার জন্য কোনো ব্রাউজার পাওয়া যায়নি")
             }

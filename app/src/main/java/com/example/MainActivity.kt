@@ -21,11 +21,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Api
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
@@ -62,6 +64,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.MainViewModel
+import com.example.ui.screens.ApiScreen
 import com.example.ui.screens.FilesScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HubScreen
@@ -84,6 +87,7 @@ import kotlinx.coroutines.flow.collectLatest
 private object Routes {
     const val HUB = "hub"
     const val FILES = "files"
+    const val API = "api"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
 }
@@ -99,6 +103,7 @@ private data class NavDestination(
 private val destinations = listOf(
     NavDestination(Routes.HUB, R.string.nav_hub, Icons.Rounded.Home, Icons.Outlined.Home, "nav_hub"),
     NavDestination(Routes.FILES, R.string.nav_files, Icons.Rounded.FolderOpen, Icons.Outlined.FolderOpen, "nav_files"),
+    NavDestination(Routes.API, R.string.nav_api, Icons.Rounded.Api, Icons.Outlined.Api, "nav_api"),
     NavDestination(Routes.HISTORY, R.string.nav_history, Icons.Rounded.History, Icons.Outlined.History, "nav_history"),
     NavDestination(Routes.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
 )
@@ -144,6 +149,9 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
     val qrModalLink by viewModel.qrModalLink.collectAsStateWithLifecycle()
     val detailLinkId by viewModel.detailLinkId.collectAsStateWithLifecycle()
     val cacheSizeBytes by viewModel.cacheSizeBytes.collectAsStateWithLifecycle()
+    val apiConvertError by viewModel.apiConvertError.collectAsStateWithLifecycle()
+    val isConvertingApi by viewModel.isConvertingApi.collectAsStateWithLifecycle()
+    val globalCounts by viewModel.globalCounts.collectAsStateWithLifecycle()
 
     // Collect toast/snackbar notifications
     LaunchedEffect(Unit) {
@@ -376,6 +384,26 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                             )
                         }
 
+                        composable(Routes.API) {
+                            ApiScreen(
+                                allLinks = allLinks,
+                                globalCounts = globalCounts,
+                                counterWorkspace = settings.counterApiWorkspace,
+                                isConverting = isConvertingApi,
+                                convertError = apiConvertError,
+                                onClearError = viewModel::clearApiConvertError,
+                                onConvertLink = viewModel::convertDirectLinkToApi,
+                                onPickFileForPermanentApi = { anyFilePickerLauncher.launch(arrayOf("*/*")) },
+                                onCopyRawText = viewModel::copyRawText,
+                                onCopySnippet = viewModel::copySnippet,
+                                onOpenDetail = { viewModel.openDetail(it.id) },
+                                onOpenInBrowser = { viewModel.openLinkInBrowser(context, it) },
+                                onRefreshGlobalCount = viewModel::refreshGlobalCount,
+                                directUrlProvider = viewModel::directUrlFor,
+                                autoDownloadUrlProvider = viewModel::autoDownloadUrlFor
+                            )
+                        }
+
                         composable(Routes.HISTORY) {
                             HistoryScreen(
                                 stats = stats,
@@ -418,7 +446,8 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                                 onUpdateDefaultExpiry = viewModel::updateDefaultExpiry,
                                 onUpdateCompactHistory = viewModel::updateCompactHistory,
                                 onExportJson = { viewModel.exportHistory(context, asCsv = false) },
-                                onExportCsv = { viewModel.exportHistory(context, asCsv = true) }
+                                onExportCsv = { viewModel.exportHistory(context, asCsv = true) },
+                                onSaveCounterApiConfig = viewModel::updateCounterApiConfig
                             )
                         }
                     }
@@ -446,6 +475,9 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
         LinkReadySheet(
             links = readyLinks,
             urlProvider = viewModel::currentUrlFor,
+            directUrlProvider = viewModel::directUrlFor,
+            autoDownloadUrlProvider = viewModel::autoDownloadUrlFor,
+            onCopySnippet = viewModel::copySnippet,
             onDismiss = viewModel::dismissReadySheet,
             onCopy = viewModel::copyLink,
             onShare = { viewModel.shareLink(context, it) },
@@ -475,9 +507,15 @@ private fun TamimDownloaderApp(viewModel: MainViewModel = viewModel()) {
                 link = activeLink,
                 events = linkEvents,
                 url = viewModel.currentUrlFor(activeLink),
+                directUrl = viewModel.directUrlFor(activeLink),
+                autoDownloadUrl = viewModel.autoDownloadUrlFor(activeLink),
+                globalCount = globalCounts[activeLink.id],
+                hasCounterWorkspace = settings.counterApiWorkspace.isNotBlank(),
                 nowTick = nowTick,
                 onDismiss = viewModel::closeDetail,
                 onCopy = { viewModel.copyLink(activeLink) },
+                onCopySnippet = { format -> viewModel.copySnippet(activeLink, format) },
+                onRefreshGlobalCount = { viewModel.refreshGlobalCount(activeLink) },
                 onShare = { viewModel.shareLink(context, activeLink) },
                 onShowQr = { viewModel.showQrFor(activeLink) },
                 onOpenBrowser = { viewModel.openLinkInBrowser(context, activeLink) },

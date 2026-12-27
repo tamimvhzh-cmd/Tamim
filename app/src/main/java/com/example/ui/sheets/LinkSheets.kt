@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.api.SnippetFormat
 import com.example.cloud.CloudUploadProgress
 import com.example.data.ActivityEventEntity
 import com.example.data.ExpiryPreset
@@ -90,6 +91,7 @@ import com.example.data.formatBytes
 import com.example.data.formatCountdown
 import com.example.data.formatRelativeTime
 import com.example.data.formatTimestamp
+import com.example.ui.components.ApiSnippetPanel
 import com.example.ui.components.CategoryBadgeBox
 import com.example.ui.components.DrawableAppIcon
 import com.example.ui.components.LinkOriginBadge
@@ -448,6 +450,9 @@ fun GenerateLinkSheet(
 fun LinkReadySheet(
     links: List<SharedLinkEntity>,
     urlProvider: (SharedLinkEntity) -> String,
+    directUrlProvider: (SharedLinkEntity) -> String,
+    autoDownloadUrlProvider: (SharedLinkEntity) -> String,
+    onCopySnippet: (SharedLinkEntity, SnippetFormat) -> Unit,
     onDismiss: () -> Unit,
     onCopy: (SharedLinkEntity) -> Unit,
     onShare: (SharedLinkEntity) -> Unit,
@@ -564,6 +569,16 @@ fun LinkReadySheet(
                     Icon(Icons.Rounded.OpenInBrowser, null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("ব্রাউজারে ডাউনলোড টেস্ট করুন", color = ElectricCyan)
+                }
+
+                if (link.isCloudLink) {
+                    ApiSnippetPanel(
+                        directUrl = directUrlProvider(link),
+                        autoDownloadUrl = autoDownloadUrlProvider(link),
+                        fileName = link.originalFileName,
+                        title = link.displayTitle,
+                        onCopySnippet = { format -> onCopySnippet(link, format) }
+                    )
                 }
             } else {
                 LazyColumn(
@@ -725,9 +740,15 @@ fun LinkDetailSheet(
     link: SharedLinkEntity,
     events: List<ActivityEventEntity>,
     url: String,
+    directUrl: String,
+    autoDownloadUrl: String,
+    globalCount: Int?,
+    hasCounterWorkspace: Boolean,
     nowTick: Long,
     onDismiss: () -> Unit,
     onCopy: () -> Unit,
+    onCopySnippet: (SnippetFormat) -> Unit,
+    onRefreshGlobalCount: () -> Unit,
     onShare: () -> Unit,
     onShowQr: () -> Unit,
     onOpenBrowser: () -> Unit,
@@ -897,8 +918,27 @@ fun LinkDetailSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("ওপেন / ডাউনলোড", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            Text("ওপেন / ডাউনলোড (লোকাল)", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Text("${link.downloadCount} বার", style = MaterialTheme.typography.titleSmall, color = EmeraldLive)
+                        }
+                        if (hasCounterWorkspace && !link.apiSlug.isNullOrBlank()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("গ্লোবাল কাউন্টার (CounterAPI v2)", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = globalCount?.let { "$it বার" } ?: "সিঙ্ক হয়নি",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = ElectricCyan
+                                    )
+                                    TextButton(onClick = onRefreshGlobalCount) {
+                                        Text("রিফ্রেশ", color = ElectricCyan)
+                                    }
+                                }
+                            }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("তৈরির সময়", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
@@ -911,6 +951,18 @@ fun LinkDetailSheet(
                             }
                         }
                     }
+                }
+            }
+
+            if (link.isCloudLink) {
+                item {
+                    ApiSnippetPanel(
+                        directUrl = directUrl,
+                        autoDownloadUrl = autoDownloadUrl,
+                        fileName = link.originalFileName,
+                        title = link.displayTitle,
+                        onCopySnippet = onCopySnippet
+                    )
                 }
             }
 

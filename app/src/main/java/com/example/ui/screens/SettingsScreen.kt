@@ -38,12 +38,18 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,8 +98,12 @@ fun SettingsScreen(
     onUpdateCompactHistory: (Boolean) -> Unit,
     onExportJson: () -> Unit,
     onExportCsv: () -> Unit,
+    onSaveCounterApiConfig: (workspace: String, token: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var workspaceInput by remember(settings.counterApiWorkspace) { mutableStateOf(settings.counterApiWorkspace) }
+    var tokenInput by remember(settings.counterApiToken) { mutableStateOf(settings.counterApiToken) }
+
     LaunchedEffect(Unit) {
         onRefreshCache()
     }
@@ -375,6 +385,84 @@ fun SettingsScreen(
                                 Spacer(Modifier.width(6.dp))
                                 Text("CSV", color = TextPrimary)
                             }
+                        }
+                    }
+                }
+            }
+
+            // ঐচ্ছিক গ্লোবাল কাউন্টার (CounterAPI v2)
+            item {
+                ObsidianCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.Code, contentDescription = null, tint = CyanBright)
+                            Text(
+                                text = "গ্লোবাল ডাউনলোড কাউন্টার (ঐচ্ছিক)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                        }
+                        Text(
+                            text = "ডিফল্টভাবে অ্যাপের লোকাল কাউন্টার চালু আছে। সব ডিভাইসের মোট ডাউনলোড গুনতে চাইলে আপনার ফ্রি CounterAPI v2 ওয়ার্কস্পেস নাম দিন (কোনো কার্ড লাগে না)।",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                        OutlinedTextField(
+                            value = workspaceInput,
+                            onValueChange = { workspaceInput = it },
+                            label = { Text("CounterAPI v2 ওয়ার্কস্পেস") },
+                            placeholder = { Text("যেমন: tamim-downloads", color = TextMuted) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ElectricCyan,
+                                unfocusedBorderColor = HairlineBorder,
+                                focusedContainerColor = SurfaceLayer2,
+                                unfocusedContainerColor = SurfaceLayer2,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_counter_workspace_input")
+                        )
+                        OutlinedTextField(
+                            value = tokenInput,
+                            onValueChange = { tokenInput = it },
+                            label = { Text("API টোকেন (প্রাইভেট হলে ঐচ্ছিক)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ElectricCyan,
+                                unfocusedBorderColor = HairlineBorder,
+                                focusedContainerColor = SurfaceLayer2,
+                                unfocusedContainerColor = SurfaceLayer2,
+                                focusedTextColor = TextPrimary,
+                                unfocusedTextColor = TextPrimary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_counter_token_input")
+                        )
+                        Button(
+                            onClick = { onSaveCounterApiConfig(workspaceInput, tokenInput) },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CyanContainer,
+                                contentColor = CyanBright
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("settings_counter_save_button")
+                        ) {
+                            Text("কাউন্টার সেটিংস সেভ করুন")
                         }
                     }
                 }

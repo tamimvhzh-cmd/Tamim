@@ -22,6 +22,7 @@ class HistoryRepository(
         HistoryStats(
             totalLinks = links.size,
             cloudLinks = links.count { it.isCloudLink },
+            apiLinks = links.count { it.isApiLink },
             activeLinks = links.count { it.isServeable(now) },
             totalDownloads = links.sumOf { it.downloadCount },
             totalBytesServed = links.sumOf { it.bytesServed },
@@ -51,10 +52,14 @@ class HistoryRepository(
         isCloudLink: Boolean = false,
         expiresAtOverride: Long? = null,
         expiryPreset: ExpiryPreset,
-        maxDownloads: Int?
+        maxDownloads: Int?,
+        directFileUrl: String? = null,
+        isApiLink: Boolean = false,
+        apiSlug: String? = null,
+        tokenOverride: String? = null
     ): SharedLinkEntity {
         val now = System.currentTimeMillis()
-        val token = generateUniqueToken()
+        val token = tokenOverride?.takeIf { it.isNotBlank() } ?: generateUniqueToken()
         val expiresAt = if (isCloudLink) {
             expiresAtOverride
         } else {
@@ -76,22 +81,32 @@ class HistoryRepository(
             isCloudLink = isCloudLink,
             createdAt = now,
             expiresAt = expiresAt,
-            maxDownloads = maxDownloads?.takeIf { it > 0 }
+            maxDownloads = maxDownloads?.takeIf { it > 0 },
+            directFileUrl = directFileUrl,
+            isApiLink = isApiLink,
+            apiSlug = apiSlug
         )
         val id = linkDao.insert(entity)
         val saved = entity.copy(id = id)
         logEvent(
             linkId = id,
             linkTitle = saved.displayTitle,
-            type = if (isCloudLink) ActivityEventType.UPLOADED else ActivityEventType.CREATED,
-            detail = if (isCloudLink) {
-                "${hostProvider ?: "Cloud"} · ${formatBytes(sizeBytes)} · পাবলিক ইন্টারনেট লিংক"
-            } else {
-                "${category.label} · ${formatBytes(sizeBytes)} · লোকাল Wi-Fi"
+            type = when {
+                isApiLink && hostProvider == "Tamim API" -> ActivityEventType.API_CONVERTED
+                isApiLink && cachedFilePath == null && sourceUri == null -> ActivityEventType.API_CONVERTED
+                isCloudLink -> ActivityEventType.UPLOADED
+                else -> ActivityEventType.CREATED
+            },
+            detail = when {
+                isApiLink && hostProvider == "Tamim API" -> "স্থায়ী API কনভার্টার · ${category.label}"
+                isCloudLink -> "${hostProvider ?: "Cloud"} · ${formatBytes(sizeBytes)} · পাবলিক ইন্টারনেট লিংক"
+                else -> "${category.label} · ${formatBytes(sizeBytes)} · লোকাল Wi-Fi"
             }
         )
         return saved
     }
+
+    suspend fun allocateUniqueToken(): String = generateUniqueToken()
 
     suspend fun recordDownload(link: SharedLinkEntity, bytesSent: Long, clientInfo: String) {
         val now = System.currentTimeMillis()
@@ -234,6 +249,9 @@ class HistoryRepository(
                     put("type", if (link.isCloudLink) "Cloud Internet" else "Local Wi-Fi")
                     put("provider", link.hostProvider ?: "Wi-Fi Local")
                     put("url", link.publicUrl ?: "$baseUrl/d/${link.token}")
+                    put("directUrl", link.directFileUrl ?: JSONObject.NULL)
+                    put("isApiLink", link.isApiLink)
+                    put("apiSlug", link.apiSlug ?: JSONObject.NULL)
                     put("downloads", link.downloadCount)
                     put("bytesServed", link.bytesServed)
                     put("pinned", link.isPinned)

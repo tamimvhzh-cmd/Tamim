@@ -42,7 +42,10 @@ data class SharedLinkEntity(
     val bytesServed: Long = 0L,
     val isPinned: Boolean = false,
     val isPaused: Boolean = false,
-    val lastDownloadedAt: Long? = null
+    val lastDownloadedAt: Long? = null,
+    val directFileUrl: String? = null,
+    val isApiLink: Boolean = false,
+    val apiSlug: String? = null
 ) {
     fun fileCategory(): FileCategory = runCatching { FileCategory.valueOf(category) }.getOrDefault(FileCategory.OTHER)
 }
@@ -124,7 +127,7 @@ interface ActivityEventDao {
 
 @Database(
     entities = [SharedLinkEntity::class, ActivityEventEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -143,6 +146,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shared_links ADD COLUMN directFileUrl TEXT")
+                db.execSQL("ALTER TABLE shared_links ADD COLUMN isApiLink INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE shared_links ADD COLUMN apiSlug TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -150,7 +161,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "tamim_downloader.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }
